@@ -67,10 +67,10 @@
    "result": "failed"
   },
   "work": {
-   "at": "2026-12-02T05:00:59Z",
-   "cost": 0.111,
-   "result": "ok"
+   "at": "2026-12-08T19:46:29Z",
+   "cost": 0.0,
+   "result": "failed"
   }
  },
- "updated": "2026-12-08T19:36:14Z"
+ "updated": "2026-12-08T19:46:29Z"
 }
