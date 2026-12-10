@@ -14,7 +14,7 @@ export const WORK_KINDS = [["all", "Everything"], ["mine", "Tracking"], ["event"
 const ECO_ROLE = { mentor: "Mentor", programme: "Programme", jury: "Jury", coach: "Investor readiness", entry: "Market entry", tender: "Tender" };
 export const isEco = (it) => !!it.eco;
 // Where a work lead is: from its region (nl | be/de/uk/eu → Europe | jp | anything else → Global/remote)
-export const WORK_PLACES = [["all", "Anywhere"], ["nl", "Netherlands"], ["eu", "Europe"], ["jp", "Japan"], ["global", "Global"]];
+export const WORK_PLACES = [["all", "Anywhere"], ["nl", "Netherlands"], ["eu", "Europe"], ["jp", "Japan"], ["jpeu", "Japan–Europe"], ["global", "Global"]];
 const workPlace = (it) => (it.region === "nl" ? "nl" : ["eu", "be", "de", "uk", "fr", "lu", "ie"].includes(it.region) ? "eu" : it.region === "jp" ? "jp" : "global");
 // Work items carry an optional `sub` (event | call | grant | job | freelance | insight) and `deadline`
 // (application or registration date). Older items without them are sorted into place.
@@ -129,8 +129,9 @@ export const flagsHTML = (it) => {
   const eco = isWork(it) && isEco(it) ? html`<span class="flag eco">Startups${ECO_ROLE[it.eco_role] ? " · " + ECO_ROLE[it.eco_role] : ""}</span>` : "";
   const regen = isWork(it) && it.theme === "regen" ? html`<span class="flag eco">Regenerative</span>`
     : isWork(it) && it.theme === "wing" ? html`<span class="flag eco">Wingfoil instructor</span>` : "";
+  const jpeu = isWork(it) && it.jpeu ? html`<span class="flag eco">Japan–Europe</span>` : "";
   const f = Array.isArray(it.flags) ? it.flags : [];
-  return eco || regen || f.length ? html`<div class="flags">${eco}${regen}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
+  return eco || regen || jpeu || f.length ? html`<div class="flags">${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
 };
 export function reactButtons(it, labels) {
   const r = S.reactions[it.id], up = !!(r && r.v > 0), down = !!(r && r.v < 0), sv = !!S.saved[it.id], hd = !!S.hidden[it.id];
@@ -293,7 +294,8 @@ function actBy(it) {
 function workMatch(it) {
   if (state.company && !atCompany(it, state.company)) return false;
   // Europe includes the Netherlands
-  if (state.wplace !== "all" && workPlace(it) !== state.wplace && !(state.wplace === "eu" && workPlace(it) === "nl")) return false;
+  if (state.wplace === "jpeu") { if (!it.jpeu) return false; }
+  else if (state.wplace !== "all" && workPlace(it) !== state.wplace && !(state.wplace === "eu" && workPlace(it) === "nl")) return false;
   if (state.work === "all") return true;
   if (state.work === "mine") return ["interested", "applied"].includes(tracked(it));
   if (state.work === "startups") return isEco(it);

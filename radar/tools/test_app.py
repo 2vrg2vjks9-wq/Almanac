@@ -72,6 +72,7 @@ def fixtures():
         it(id="jp-1", kind="exhibition", title="Kyoto garden show", region="jp", city="Kyoto", start=DAY(-3), end=DAY(20)),
         it(id="bk-1", kind="bucket", bucket="aurora", title="Aurora window", region="eu", why="Bucket list: See the northern lights"),
         it(id="regen-1", kind="work", sub="job", title="Nature finance lead", region="eu", theme="regen"),
+        it(id="jpeu-1", kind="work", sub="call", title="EU–Japan climate-tech joint call", region="jp", jpeu=True, end=DAY(30)),
         it(id="wing-1", kind="freelance", sub="freelance", title="Weekend wing instructor", region="nl", theme="wing", end=DAY(60)),
         it(id="eco-1", kind="work", sub="call", title="Mentor pool for a climate accelerator", region="eu", end=DAY(20), eco=True, eco_role="mentor"),
         it(id="wk-1", kind="work", title="Adaptation finance forum", region="eu", start=DAY(30), org="Delta Works Co"),
@@ -541,6 +542,7 @@ def tabs_suite(browser, site, scheme):
     page.click('#workKinds .pill:has-text("Everything")'); page.wait_for_timeout(200)
     check(page.inner_text('#workFeed .item:has-text("Nature finance lead") .flag.eco') == "Regenerative", "%s: regenerative leads are labelled" % scheme)
     check(page.inner_text('#workFeed .item:has-text("Weekend wing instructor") .flag.eco') == "Wingfoil instructor", "%s: wingfoil instructor work is labelled" % scheme)
+    check(page.locator('#workFeed .item:has-text("EU–Japan climate-tech joint call") .flag.eco:has-text("Japan–Europe")').count() == 1, "%s: Japan–Europe leads show (even away from Japan) and are labelled" % scheme)
     shot(page, "work-prefs-%s.png" % scheme)
     page.select_option("#wpOrder", "date"); page.wait_for_timeout(200)
     page.click('#workKinds .pill:has-text("Freelance")'); page.wait_for_timeout(150)

@@ -163,6 +163,14 @@ Always include regenerative economics (doughnut and wellbeing economy, circular 
 tanks and research roles) and regenerative finance (nature and biodiversity finance, regenerative agriculture funds,
 community and ReFi funding, natural-capital roles) in the search: mark those items `theme: "regen"` and keep good
 pages in `interests.freelance.sources` with what = "regenerative".
+Always include Japan–Europe startup and climate-tech opportunities, in all three kinds: freelance assignments
+(market-entry and soft-landing support, scouting, programme design, advisory for Japanese startups or corporates going
+to Europe or European ones going to Japan), grant and funding calls (bilateral EU–Japan programmes, Horizon Europe
+calls open to Japanese partners, Japanese and European innovation-agency calls for joint climate projects, accelerator
+cohorts that bridge the two) and fixed jobs (Japanese climate-tech companies and corporate venture arms in Europe,
+European climate-tech companies, funds and agencies building their Japan business, EU–Japan business centres and
+chambers). Set `jpeu: true` on those items, region "jp" for roles based in Japan, "eu" or the country otherwise, and
+keep good pages in `interests.freelance.sources` with what = "jpeu"; aim for 2 to 4 live items.
 Always include wingfoil instructor and coaching work too (kind "freelance", sub "freelance", `theme: "wing"`):
 weekend and part-time instructor work at kite, wing and windsurf schools on the Dutch coast and lakes; seasonal
 stints at schools in windsurf destinations abroad (Canaries, Tarifa, Portugal, Greece, Sardinia and the like), with

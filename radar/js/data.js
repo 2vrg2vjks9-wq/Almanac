@@ -137,7 +137,8 @@ export function past(it) {
 }
 export function visible(it) {
   if (past(it)) return false;
-  if (isTravelRegion(it.region) && focusRegion() !== it.region) return false;
+  // travel regions (Japan) only show while you're there, except work leads: those matter wherever you are
+  if (isTravelRegion(it.region) && focusRegion() !== it.region && !(it.kind === "work" || it.kind === "freelance")) return false;
   return true;
 }
 export const isWork = (it) => it.kind === "work" || it.kind === "freelance";

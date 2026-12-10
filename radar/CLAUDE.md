@@ -393,3 +393,6 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
 - **Wingfoil instructor** (Work): always part of the work search (no setting): weekend/part-time at Dutch schools,
   seasonal stints abroad, and coaching at camps, clinics and events, as freelance items with `theme: "wing"`; rows
   show a "Wingfoil instructor" label; sources kept with what = "wingfoil".
+- **Japan–Europe** (Work): startup and climate-tech opportunities between Japan and Europe (freelance, grants and calls,
+  fixed jobs) are always part of the work search, marked `jpeu: true` (label "Japan–Europe", place filter
+  "Japan–Europe"). Work leads with region "jp" show even when travel focus isn't Japan (`visible` in data.js).
