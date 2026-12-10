@@ -41,6 +41,11 @@
    "cost": 0.034,
    "result": "ok"
   },
+  "courses": {
+   "at": "2026-12-10T06:21:26Z",
+   "cost": 0.0,
+   "result": "failed"
+  },
   "daily": {
    "at": "2026-12-09T06:06:54Z",
    "cost": 0.0,
@@ -72,5 +77,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-10T00:13:01Z"
+ "updated": "2026-12-10T06:21:26Z"
 }
