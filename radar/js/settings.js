@@ -25,9 +25,10 @@ const TASKS = [
   ["concerts", "Concert check", "Sundays, about $0.06 a run."],
   ["bucket", "Bucket-list check", "4 times a week, 3 wishes a run, about $0.08 a run."],
   ["watch", "Watching", "4 times a week, 2 monitors a run, about $0.06 a run."],
+  ["courses", "Courses", "Wednesdays and Sundays, fun courses for Discover › Courses, about $0.06 a run."],
 ];
 const BUDGETS = [3, 5, 8, 10];
-const TASK_NAMES = { daily: "Daily update", inbox: "Notes from the phone", finds: "Second-hand finds", wing: "Wingfoil watch", concerts: "Concert check", work: "Work search", bucket: "Bucket-list check", watch: "Watching" };
+const TASK_NAMES = { daily: "Daily update", inbox: "Notes from the phone", finds: "Second-hand finds", wing: "Wingfoil watch", concerts: "Concert check", work: "Work search", bucket: "Bucket-list check", watch: "Watching", courses: "Courses" };
 const cur = () => S.settings || {};
 // everything the settings note carries (task.py apply keeps only known values)
 export const settingsNote = (s) => ({ notify: s.notify || {}, tasks: s.tasks || {}, budget: s.budget || 5, work: s.work, alerts: alerts(s), house: s.house });

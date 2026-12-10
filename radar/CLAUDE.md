@@ -408,3 +408,9 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   (artists, bells, Follow) sit in You › Tune with the second-hand searches and house choices.
 - **Finds shows ads only** (10 Dec): no intro text or per-search descriptions on You › Finds; each block is the search
   title with its ad count, and searches without ads don't show (all searches, with Edit, are under You › Tune).
+- **Courses** (Discover › Courses, `js/courses.js`; `courses` task, BUILTIN in task.py, Wed and Sun 13:41 Amsterdam,
+  LOW (0.08, 4), low priority, switchable): feed items with kind "course", `cat` (mind, water, body, making, craft,
+  repair, food, land, creative, outdoor) and `length` (day | weekend | week); pane filters by length and kind, rows are
+  normal feed rows with a length label. Read & listen leaves courses out; For you includes them. Formats: day courses
+  in the Randstad, weekends in NL/BE/DE, week immersions abroad, Japan while focus is there. Sources in
+  `interests.courses.sources`. Food courses are checked against the diet rules in interests.

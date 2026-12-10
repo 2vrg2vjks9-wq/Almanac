@@ -17,7 +17,7 @@ if (!start) { start = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10
 
 const KIND = { lead: ["lead", "leads", "work"], idea: ["idea", "ideas", "discover"], ad: ["ad", "ads", "saved"],
   concert: ["concert", "concerts", "discover"], bucket: ["bucket-list moment", "bucket-list moments", "saved"],
-  watch: ["Watching update", "Watching updates", "saved"], policy: ["policy update", "policy updates", "work"], read: ["read", "reads", "discover"] };
+  course: ["course", "courses", "discover"], watch: ["Watching update", "Watching updates", "saved"], policy: ["policy update", "policy updates", "work"], read: ["read", "reads", "discover"] };
 const TABS = ["discover", "wind", "work", "saved"];
 const JUMP = { hSaved: "#savedList", hBucket: "#bucketHits", hFinds: "#wingBox, #wanted", hWatching: "#watching" };
 

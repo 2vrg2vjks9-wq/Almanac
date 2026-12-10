@@ -125,13 +125,15 @@ export function dueHTML(it) {
   const verb = workSub(it) === "event" ? "Register by" : "Apply by";
   return html`<div class="due${n <= 14 ? " close" : ""}">${verb} ${date}${n === 0 ? ", today" : n === 1 ? ", tomorrow" : n <= 14 ? ", " + n + " days left" : ""}</div>`;
 }
+const COURSE_LEN = { day: "Day course", weekend: "Weekend course", week: "Week or more" };
 export const flagsHTML = (it) => {
   const eco = isWork(it) && isEco(it) ? html`<span class="flag eco">Startups${ECO_ROLE[it.eco_role] ? " · " + ECO_ROLE[it.eco_role] : ""}</span>` : "";
   const regen = isWork(it) && it.theme === "regen" ? html`<span class="flag eco">Regenerative</span>`
     : isWork(it) && it.theme === "wing" ? html`<span class="flag eco">Wingfoil instructor</span>` : "";
   const jpeu = isWork(it) && it.jpeu ? html`<span class="flag eco">Japan–Europe</span>` : "";
+  const course = it.kind === "course" ? html`<span class="flag eco">${COURSE_LEN[it.length] || "Course"}</span>` : "";
   const f = Array.isArray(it.flags) ? it.flags : [];
-  return eco || regen || jpeu || f.length ? html`<div class="flags">${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
+  return eco || regen || jpeu || course || f.length ? html`<div class="flags">${course}${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
 };
 export function reactButtons(it, labels) {
   const r = S.reactions[it.id], up = !!(r && r.v > 0), down = !!(r && r.v < 0), sv = !!S.saved[it.id], hd = !!S.hidden[it.id];
@@ -139,7 +141,7 @@ export function reactButtons(it, labels) {
   return html`<button class="ib up${up ? " on" : ""}" data-a="up" type="button" aria-label="More like this" aria-pressed="${String(up)}">${I.up}${L("More")}</button><button class="ib down${down ? " on" : ""}" data-a="down" type="button" aria-label="Less like this" aria-pressed="${String(down)}">${I.down}${L("Less")}</button><button class="ib save${sv ? " on" : ""}" data-a="save" type="button" aria-label="${sv ? "Saved" : "Save"}" aria-pressed="${String(sv)}">${sv ? I.saveOn : I.save}${L(sv ? "Saved" : "Save")}</button><button class="ib hide" data-a="hide" type="button" aria-label="${hd ? "Unhide" : "Hide"}">${hd ? I.unhide : I.hide}${L(hd ? "Unhide" : "Hide")}</button>`;
 }
 // the kind of new find, for the "New" counts and Today's line (fresh.js)
-export const freshKind = (it) => (isWork(it) ? "lead" : it.kind === "concert" ? "concert" : it.kind === "bucket" ? "bucket"
+export const freshKind = (it) => (isWork(it) ? "lead" : it.kind === "concert" ? "concert" : it.kind === "bucket" ? "bucket" : it.kind === "course" ? "course"
   : ["release", "story", "news", "meditation"].includes(it.kind) ? "read" : "idea");
 function itemHTML(it, big) {
   const place = placeOf(it), url = safeUrl(it.url);
@@ -244,7 +246,7 @@ function regionMatch(it) {
   return it.region === state.region || it.region === "all";
 }
 export function drawFeed() {
-  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isGo(it) && it.kind !== "bucket" && (state.showHidden || !S.hidden[it.id]) && kindMatch(it) && regionMatch(it) && textMatch(it))
+  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isGo(it) && it.kind !== "bucket" && it.kind !== "course" && (state.showHidden || !S.hidden[it.id]) && kindMatch(it) && regionMatch(it) && textMatch(it))
     .sort((a, b) => score(b) - score(a));
   const items2 = ordered("feed", items);
   const limit = state.all ? items2.length : 12;

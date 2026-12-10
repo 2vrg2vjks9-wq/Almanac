@@ -23,7 +23,7 @@ export function initTabs() {
 }
 
 // --- Discover panes: For you, Go, Read & listen, Nearby ------------------------------------------
-const PANES = ["foryou", "go", "read", "near"];
+const PANES = ["foryou", "go", "read", "learn", "near"];
 export function showPane(p, quiet) {
   if (!PANES.includes(p)) p = "foryou";
   document.querySelectorAll("#panes [data-p]").forEach((b) => {

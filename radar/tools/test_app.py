@@ -72,6 +72,8 @@ def fixtures():
         it(id="jp-1", kind="exhibition", title="Kyoto garden show", region="jp", city="Kyoto", start=DAY(-3), end=DAY(20)),
         it(id="bk-1", kind="bucket", bucket="aurora", title="Aurora window", region="eu", why="Bucket list: See the northern lights"),
         it(id="regen-1", kind="work", sub="job", title="Nature finance lead", region="eu", theme="regen"),
+        it(id="course-pottery", kind="course", title="Pottery wheel day", city="Den Haag", region="nl", cat="making", length="day", start=DAY(12)),
+        it(id="course-yoga", kind="course", title="Yoga and wing week", city="Tarifa", region="es", cat="mind", length="week", start=DAY(40)),
         it(id="jpeu-1", kind="work", sub="call", title="EU–Japan climate-tech joint call", region="jp", jpeu=True, end=DAY(30)),
         it(id="wing-1", kind="freelance", sub="freelance", title="Weekend wing instructor", region="nl", theme="wing", end=DAY(60)),
         it(id="eco-1", kind="work", sub="call", title="Mentor pool for a climate accelerator", region="eu", end=DAY(20), eco=True, eco_role="mentor"),
@@ -1035,6 +1037,15 @@ def do_suite(browser, site, scheme):
     m = Mocks(page)
     page.goto(site); page.wait_for_selector("#todayWind .spot:not(.skel)", timeout=5000)
     # the Discover number counts ideas you haven't seen yet and goes once you open Discover
+    # Courses pane
+    tab(page, "discover"); page.click('#panes [data-p="learn"]'); page.wait_for_timeout(300)
+    check(page.locator("#courses .item").count() == 2 and "Day course" in page.inner_text("#courses") and page.locator("#feed .item:has-text('Pottery wheel day')").count() == 0, "%s: Courses pane lists courses (not in Read & listen)" % scheme)
+    page.click('#courseLen [data-k="week"]'); page.wait_for_timeout(200)
+    check(page.locator("#courses .item").count() == 1 and "Yoga and wing week" in page.inner_text("#courses"), "%s: courses filter by length" % scheme)
+    page.click('#courseLen [data-k="all"]'); page.click('#courseCat [data-k="making"]'); page.wait_for_timeout(200)
+    check(page.locator("#courses .item").count() == 1 and "Pottery" in page.inner_text("#courses"), "%s: courses filter by kind" % scheme)
+    page.click('#courseCat [data-k="all"]'); shot(page, "courses-%s.png" % scheme, False)
+    page.click('#panes [data-p="foryou"]'); page.wait_for_timeout(200); tab(page, "today"); page.wait_for_timeout(200)
     # the page must sit still when nothing happens (a self-triggering loop froze the tabs on a real phone)
     page.evaluate("() => { window.__mut = 0; new MutationObserver((l) => { window.__mut += l.length; }).observe(document.body, {childList: true, subtree: true, characterData: true}); }")
     page.wait_for_timeout(2000)

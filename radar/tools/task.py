@@ -40,19 +40,54 @@ LOW = {  # task: (cap per run in USD, web searches allowed; 0 = WebSearch switch
     "work": (0.15, 7),
     "bucket": (0.08, 4),
     "watch": (0.08, 4),   # 25 Nov: one more search for the weekly bonuses scan
+    "courses": (0.08, 4), # Wed and Sun: fun courses for Discover › Courses (10 Dec)
     "wing": (0.03, 0),    # quick wingfoil check, only when the free pre-check saw new ads (see wing_check)
 }
 STATUS = os.path.join(ROOT, "radar", "status.json")  # public run status for the app (dates, outcomes, spend; nothing personal)
 # When the month's money runs low, these give way first, so the daily refresh and the work search keep running:
 # a low-priority run only goes ahead while it leaves RESERVE of the paced budget for the others.
-LOW_PRIORITY = {"finds", "concerts", "inbox", "watch"}
+LOW_PRIORITY = {"finds", "concerts", "inbox", "watch", "courses"}
 RESERVE = 0.25
-SWITCHABLE = {"finds", "concerts", "work", "bucket", "watch"}
+SWITCHABLE = {"finds", "concerts", "work", "bucket", "watch", "courses"}
 SWITCH_AS = {"wing": "finds"}  # the wingfoil watch follows the Second-hand finds switch  # tasks the owner can switch off in Settings (daily and inbox stay on)
 
 # Tasks whose instructions live here instead of in the vault. Keep them free of personal details: they point
 # at the encrypted interests for everything about the owner.
 BUILTIN = {
+    "courses": {
+        "prompt": """Radar's course scout: find fun things for the owner of this Radar to learn, for Discover › Courses.
+
+Read radar/.plain/interests.json (about, the sports and taste, focus for where the owner is now) and
+radar/.plain/feed.json. Courses are feed items with kind "course" and: id ("course-" + a short slug), title, org
+(school or teacher), place, city, region (nl, be, de, jp, eu or the country code), start and end (YYYY-MM-DD) or
+`when` for recurring courses ("Every Saturday", "Monthly, book a date"), price (short text), summary (one or two
+sentences: what you do and learn), why (which part of the profile it fits), url (the page you opened), length (day |
+weekend | week, where week = five days or more), cat, fit (1 to 5), found = today.
+cat is one of: mind (yoga, zen and silent retreats, vipassana, forest bathing), water (wingfoil, windsurf and
+sailing clinics, downwind coaching, skipper courses, freediving, surf camps, swimrun and open water), body
+(breathwork, shiatsu or massage basics, contact improv, martial arts intensives), making (woodworking, welding,
+furniture restoration, tiny house or natural building, van conversion, ceramics, glassblowing, silversmithing,
+blacksmithing, knife making), craft (Japanese crafts: kintsugi, indigo dyeing, shodo, woodblock printing, washi,
+joinery), repair (bike mechanics, outboard engines, electronics, repair skills), food (fermentation, foraging and
+wild food, sourdough, Japanese cooking; check every food course against the diet rules in interests and skip those
+that don't fit), land (permaculture design, regenerative farming, beekeeping, rewilding volunteering), creative
+(photography, film, music production or DJing, improv theatre, writing), outdoor (wilderness first aid, bushcraft,
+navigation, mountain and avalanche courses).
+Formats, all wanted: day courses near Den Haag (the Randstad), weekends in the Netherlands, Belgium and Germany within
+driving distance, week immersions abroad (prefer ones near good wind or surf, or that pair with a trip), and courses
+in Japan while focus points there (region "jp"). Be creative and varied: mix the obvious with the unexpected, keep the
+list around 15 to 30 live courses spread over the kinds and lengths, and give fit 5 only to courses that clearly match
+the profile.
+
+1. Remove courses that have passed or are fully booked. Never re-add a course in interests.reviewed that was answered
+   no or hidden.
+2. Open the course pages saved in `interests.courses.sources` ([{name, url, cat}]) with WebFetch first (schools,
+   retreat centres, workshop platforms, makerspaces); then use your searches for kinds and formats that are thin in
+   the list. Keep good pages in `interests.courses.sources` (at most 30).
+3. Add at least 5 new real, current courses this run (pages you opened; dates and prices as the page says).
+4. Final message: follow the push rule; name only courses that clearly fit and sell out or start soon.""",
+        "quiet": ["Nothing new."],
+    },
     "wing": {
         "prompt": """Quick wingfoil check: Radar's free pre-check found new ads on the marketplaces' search pages for the wingfoil
 gear search. Be quick: this run has a very small budget.
@@ -290,7 +325,7 @@ EXTRA["daily"] = EXTRA["inbox"]
 EXTRA["wing"] = EXTRA["finds"]
 EXTRA["concerts"] = CONCERT_RULES
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
-PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch"}
+PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch", "courses": "daily"}
 
 
 def say(msg):

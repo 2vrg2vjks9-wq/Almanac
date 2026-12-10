@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,0..100;1,9..144,400,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <!-- Bump on every change. Older copies of the app compare this line with the live page and reload. -->
-<script>var APP_VERSION="2026-12-10g";</script>
+<script>var APP_VERSION="2026-12-10i";</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -70,6 +70,7 @@
       <button class="pill on" type="button" role="tab" data-p="foryou" aria-selected="true">For you</button>
       <button class="pill" type="button" role="tab" data-p="go" aria-selected="false">Go</button>
       <button class="pill" type="button" role="tab" data-p="read" aria-selected="false">Read &amp; listen</button>
+      <button class="pill" type="button" role="tab" data-p="learn" aria-selected="false">Courses</button>
       <button class="pill" type="button" role="tab" data-p="near" aria-selected="false">Nearby</button>
     </div>
 
@@ -108,6 +109,14 @@
       </div>
       <div class="sheet" id="feed"></div>
       <div class="sheet"><div class="duo"><button class="btn" id="findMoreRead" type="button">Find more</button></div></div>
+    </div>
+
+    <div class="pane" id="pane-learn" hidden>
+      <div class="filters">
+        <div class="seg" id="courseLen" role="group" aria-label="Course length"></div>
+        <div class="seg" id="courseCat" role="group" aria-label="Kind of course"></div>
+      </div>
+      <div class="sheet" id="courses"></div>
     </div>
 
     <div class="pane" id="pane-near" hidden>
