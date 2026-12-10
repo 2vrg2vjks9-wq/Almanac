@@ -71,7 +71,8 @@ blacksmithing, knife making), craft (Japanese crafts: kintsugi, indigo dyeing, s
 joinery), repair (bike mechanics, outboard engines, electronics, repair skills), food (fermentation, foraging and
 wild food, sourdough, Japanese cooking; check every food course against the diet rules in interests and skip those
 that don't fit), land (permaculture design, regenerative farming, beekeeping, rewilding volunteering), creative
-(photography, film, music production or DJing, improv theatre, writing), outdoor (wilderness first aid, bushcraft,
+(photography, film, music production or DJing, improv theatre, writing, handpan or hang workshops and lessons:
+add theme "handpan" to those), outdoor (wilderness first aid, bushcraft,
 navigation, mountain and avalanche courses).
 Formats, all wanted: day courses near Den Haag (the Randstad), weekends in the Netherlands, Belgium and Germany within
 driving distance, week immersions abroad (prefer ones near good wind or surf, or that pair with a trip), and courses
@@ -326,7 +327,18 @@ EXTRA["inbox"] += ("- A \"Concert check: <artist>\" note (the owner just followe
 EXTRA["inbox"] += CONCERT_RULES
 EXTRA["daily"] = EXTRA["inbox"]
 EXTRA["wing"] = EXTRA["finds"]
-EXTRA["concerts"] = CONCERT_RULES
+# Handpan and hang (the owner's wish of 11 Dec): concerts, sound baths, gatherings and jams; workshops go to Courses.
+HANDPAN_RULES = ("- Handpan and hang: also look for live handpan/hang music: concerts and festival slots by handpan players (kind\n"
+                 "  \"concert\"), sound baths, sound journeys and yoga or meditation with live handpan (kind \"meditation\"), and\n"
+                 "  handpan gatherings, meetups, jams and festivals (kind \"concert\"), in the Netherlands, Belgium and Germany\n"
+                 "  and, while interests.focus is active, around that place (Japan items get region \"jp\"). Set theme \"handpan\"\n"
+                 "  on each; keep good pages (players, venues, gathering sites, event calendars) in\n"
+                 "  interests.handpan.sources [{name, url}] (at most 20) and open those first. Aim for 2 to 4 live items.\n"
+                 "  Name a new handpan show in your final message only when it's within about 80 km of where the owner is\n"
+                 "  (Den Haag, or the focus place) and its tickets or places are limited, with its [id].\n")
+EXTRA["concerts"] = CONCERT_RULES + HANDPAN_RULES
+EXTRA["inbox"] += ("- A city note (radar-location): also look for handpan/hang concerts, sound baths and gatherings there during the\n"
+                   "  stay (theme \"handpan\", rules as in the concerts task).\n")
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
 PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch", "courses": "daily"}
 

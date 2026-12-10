@@ -72,6 +72,7 @@ def fixtures():
         it(id="jp-1", kind="exhibition", title="Kyoto garden show", region="jp", city="Kyoto", start=DAY(-3), end=DAY(20)),
         it(id="bk-1", kind="bucket", bucket="aurora", title="Aurora window", region="eu", why="Bucket list: See the northern lights"),
         it(id="regen-1", kind="work", sub="job", title="Nature finance lead", region="eu", theme="regen"),
+        it(id="handpan-1", kind="meditation", title="Handpan sound bath", city="Den Haag", region="nl", theme="handpan", start=DAY(8)),
         it(id="course-pottery", kind="course", title="Pottery wheel day", city="Den Haag", region="nl", cat="making", length="day", start=DAY(12)),
         it(id="course-yoga", kind="course", title="Yoga and wing week", city="Tarifa", region="es", cat="mind", length="week", start=DAY(40)),
         it(id="jpeu-1", kind="work", sub="call", title="EU–Japan climate-tech joint call", region="jp", jpeu=True, end=DAY(30)),
@@ -1043,6 +1044,8 @@ def do_suite(browser, site, scheme):
     m = Mocks(page)
     page.goto(site); page.wait_for_selector("#todayWind .spot:not(.skel)", timeout=5000)
     # the Discover number counts ideas you haven't seen yet and goes once you open Discover
+    tab(page, "discover"); page.click('#panes [data-p="read"]'); page.wait_for_timeout(300)
+    check("Handpan" in page.locator('.item:visible:has-text("Handpan sound bath") .flags').first.inner_text(timeout=3000), "%s: handpan shows carry a Handpan label" % scheme)
     # Courses pane
     tab(page, "discover"); page.click('#panes [data-p="learn"]'); page.wait_for_timeout(300)
     check(page.locator("#courses .item").count() == 2 and "Day course" in page.inner_text("#courses") and page.locator("#feed .item:has-text('Pottery wheel day')").count() == 0, "%s: Courses pane lists courses (not in Read & listen)" % scheme)

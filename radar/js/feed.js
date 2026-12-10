@@ -129,7 +129,8 @@ const COURSE_LEN = { day: "Day course", weekend: "Weekend course", week: "Week o
 export const flagsHTML = (it) => {
   const eco = isWork(it) && isEco(it) ? html`<span class="flag eco">Startups${ECO_ROLE[it.eco_role] ? " · " + ECO_ROLE[it.eco_role] : ""}</span>` : "";
   const regen = isWork(it) && it.theme === "regen" ? html`<span class="flag eco">Regenerative</span>`
-    : isWork(it) && it.theme === "wing" ? html`<span class="flag eco">Wingfoil instructor</span>` : "";
+    : isWork(it) && it.theme === "wing" ? html`<span class="flag eco">Wingfoil instructor</span>`
+    : it.theme === "handpan" ? html`<span class="flag eco">Handpan</span>` : "";
   const jpeu = isWork(it) && it.jpeu ? html`<span class="flag eco">Japan–Europe</span>` : "";
   const goneF = it.gone ? html`<span class="flag">Page gone</span>` : "";
   const course = it.kind === "course" ? html`<span class="flag eco">${COURSE_LEN[it.length] || "Course"}</span>` : "";

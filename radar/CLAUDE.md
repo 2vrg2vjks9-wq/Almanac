@@ -423,3 +423,8 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   keeps saved ones with a "Page gone" label and "Search the web" instead of Open details, and `RULES` tells every task
   never to re-add those urls and to use only the item's own working page. "Link doesn't work" in the details sheet hides
   the item and sends `dead` [{id, url}] in radar-track; `apply` removes it everywhere. Test: `radar/tools/test_links.py`.
+- **Handpan and hang** (11 Dec): `HANDPAN_RULES` in task.py (concerts task, weekly): handpan concerts and festival
+  slots, gatherings and jams (kind concert) and sound baths or meditations with live handpan (kind meditation) in
+  NL/BE/DE and around the travel focus; city notes look for them too; handpan workshops come from the courses task.
+  All carry `theme: "handpan"` (row label "Handpan"); sources in `interests.handpan.sources`. Pushed (concerts switch)
+  only when near and limited.
