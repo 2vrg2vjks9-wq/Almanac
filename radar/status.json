@@ -1,5 +1,10 @@
 {
  "budget": 5.0,
+ "links": {
+  "at": "2026-12-10T06:51:01",
+  "checked": 166,
+  "removed": 3
+ },
  "mode": "api",
  "month": "2026-12",
  "pushed": {
@@ -47,7 +52,7 @@
    "result": "failed"
   },
   "daily": {
-   "at": "2026-12-09T06:06:54Z",
+   "at": "2026-12-10T06:51:12Z",
    "cost": 0.0,
    "result": "failed"
   },
@@ -77,10 +82,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-10T06:21:26Z",
- "links": {
-  "at": "2026-12-10T06:51:01",
-  "checked": 166,
-  "removed": 3
- }
+ "updated": "2026-12-10T06:51:12Z"
 }
