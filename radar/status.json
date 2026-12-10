@@ -42,9 +42,9 @@
    "result": "failed"
   },
   "concerts": {
-   "at": "2026-11-15T22:08:02Z",
-   "cost": 0.034,
-   "result": "ok"
+   "at": "2026-12-10T23:26:50Z",
+   "cost": 0.0,
+   "result": "failed"
   },
   "courses": {
    "at": "2026-12-10T06:21:26Z",
@@ -82,5 +82,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-10T22:58:08Z"
+ "updated": "2026-12-10T23:26:50Z"
 }
