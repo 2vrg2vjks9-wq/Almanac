@@ -134,6 +134,12 @@ def build_site():
     subprocess.run(["node", tool, "lock"], capture_output=True, text=True, env=env, check=True)
     shutil.rmtree(plain)
     meta = json.load(open(os.path.join(SITE, "radar", "vault.json")))
+    json.dump({"budget": 5, "spent": 1.2, "mode": "api", "month": DAY(0)[:7], "updated": DAY(0) + "T08:00:00Z",
+               "tasks": {"daily": {"at": DAY(0) + "T05:52:00Z", "result": "ok", "cost": 0.12, "added": 9}, "courses": {"at": DAY(0) + "T08:00:00Z", "result": "ok", "cost": 0.05, "added": 0},
+                         "work": {"at": DAY(0) + "T07:00:00Z", "result": "ok", "cost": 0.1, "added": 4}},
+               "quality": {"courses": [{"at": DAY(-4), "added": 6, "ok": True}, {"at": DAY(-1), "added": 0, "ok": True}, {"at": DAY(0), "added": 0, "ok": True}],
+                           "work": [{"at": DAY(-3), "added": 5, "ok": True}, {"at": DAY(0), "added": 4, "ok": True}]}},
+              open(os.path.join(SITE, "radar", "status.json"), "w"))
     KEYB64 = base64.b64encode(hashlib.pbkdf2_hmac("sha256", PASS.encode(), base64.b64decode(meta["salt"]), meta["iter"], 32)).decode()
 
 
@@ -199,9 +205,17 @@ def trip_forecast(url):
     return out
 
 
+def weather_days():
+    """Daily weather for Go and This week: today wet, tomorrow dry and mild, then mixed."""
+    start = datetime.date.today()
+    days = [str(start + datetime.timedelta(days=i)) for i in range(8)]
+    return {"daily": {"time": days, "precipitation_sum": [9, 0, 2, 0, 0, 5, 0, 0], "precipitation_probability_max": [90, 10, 50, 5, 10, 80, 0, 0],
+                      "temperature_2m_max": [9, 13, 11, 12, 10, 8, 11, 12], "wind_gusts_10m_max": [40] * 8}}
+
+
 def meteo(route):
     u = route.request.url
-    body = trip_forecast(u) if "forecast_days=16" in u else forecast()
+    body = weather_days() if "precipitation_sum" in u else trip_forecast(u) if "forecast_days=16" in u else forecast()
     route.fulfill(status=200, headers=JSONH, body=json.dumps(body))
 
 
@@ -705,6 +719,9 @@ def tabs_suite(browser, site, scheme):
     page.click("#setBtn"); page.wait_for_timeout(600)
     check(page.is_visible("#v-settings") and page.locator('.tab[data-v="saved"].on').count() == 1, "%s: Settings opens under You" % scheme)
     check(page.is_hidden("#connBox"), "%s: GitHub connect hidden on the Cloudflare site" % scheme)
+    page.wait_for_timeout(400)
+    st = page.inner_text("#status")
+    check("New per run: 6 · 0 · 0" in st and "(stuck)" in st and "New per run: 5 · 4" in st, "%s: Settings shows what each search added and flags a stuck one" % scheme)
     check("Radar version" in page.inner_text("#appVersion"), "%s: version line in Settings" % scheme)
     check("radar-test-topic" in page.inner_text("#alertLine"), "%s: alert topic shown from the encrypted interests" % scheme)
     pushes = []
@@ -1046,6 +1063,23 @@ def do_suite(browser, site, scheme):
     # the Discover number counts ideas you haven't seen yet and goes once you open Discover
     tab(page, "discover"); page.click('#panes [data-p="read"]'); page.wait_for_timeout(300)
     check("Handpan" in page.locator('.item:visible:has-text("Handpan sound bath") .flags').first.inner_text(timeout=3000), "%s: handpan shows carry a Handpan label" % scheme)
+    # This week on Today, weather-aware Go, Share
+    tab(page, "today"); page.wait_for_timeout(500)
+    wk = page.inner_text("#week") if page.is_visible("#week") else ""
+    check(page.is_visible("#weekHead") and "Moss garden open days" in wk and "Pottery wheel day" in wk and ("Wingfoil at" in wk or "Windsurf at" in wk), "%s: This week picks from Go, Courses and Wind" % scheme)
+    check(page.locator("#week .mini").count() <= 8, "%s: This week shows at most 8" % scheme)
+    shot(page, "week-%s.png" % scheme)
+    tab(page, "discover"); page.click('#panes [data-p="go"]'); page.wait_for_timeout(400)
+    check(page.is_visible("#goWx") and "today wet" in page.inner_text("#goWx"), "%s: Go names the weather per day" % scheme)
+    check("Rain likely" in page.inner_text('#doAll .idea:has-text("Dawn in the dunes")'), "%s: outdoor ideas on a wet day say rain is likely" % scheme)
+    page.evaluate("() => { window.__shared = null; navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }; }")
+    page.locator('#doAll .idea:has-text("Moss garden") .open').first.click(); page.wait_for_timeout(450)
+    page.click('#sheetBody [data-a="share"]'); page.wait_for_timeout(200)
+    sh = page.evaluate("() => window.__shared")
+    check(sh and sh.get("title") == "Moss garden open days" and "Den Haag" in sh.get("text", ""), "%s: Share opens the phone's share sheet with title, date and place" % scheme)
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    page.click('#panes [data-p="foryou"]'); page.wait_for_timeout(200)
+
     # Courses pane
     tab(page, "discover"); page.click('#panes [data-p="learn"]'); page.wait_for_timeout(300)
     check(page.locator("#courses .item").count() == 2 and "Day course" in page.inner_text("#courses") and page.locator("#feed .item:has-text('Pottery wheel day')").count() == 0, "%s: Courses pane lists courses (not in Read & listen)" % scheme)

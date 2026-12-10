@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,0..100;1,9..144,400,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <!-- Bump on every change. Older copies of the app compare this line with the live page and reload. -->
-<script>var APP_VERSION="2026-12-11a";</script>
+<script>var APP_VERSION="2026-12-11b";</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -55,6 +55,9 @@
 
     <div class="brief-card" id="brief" aria-live="polite"></div>
     <p class="fresh-line" id="freshLine" hidden></p>
+
+    <h2 id="weekHead" hidden>This week</h2>
+    <div class="sheet brief" id="week" hidden></div>
 
     <div id="weekend" hidden></div>
 
@@ -96,6 +99,7 @@
         <div class="seg" id="doCity" role="group" aria-label="Where"></div>
         <div class="seg" id="doCat" role="group" aria-label="What"></div>
       </div>
+      <p class="fine wx-line" id="goWx" hidden></p>
       <div id="doAll"></div>
       <div class="sheet"><div class="duo"><button class="btn" id="doMoreBtn" type="button">Find more</button><button class="btn ghost" id="doNoBtn" type="button">Show what I said no to</button></div></div>
       <p class="fine">Claude researches these every morning, and right away when you ask for more. Your yes and no answers teach it what to look for; they reach Claude sealed. Check times and tickets before you go.</p>

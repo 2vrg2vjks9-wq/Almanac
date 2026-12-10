@@ -110,7 +110,7 @@ in commit messages, issue comments or Actions logs.
   radar-around (last Around me result), radar-scout (last city sent), radar-key (vault key), radar-locked,
   radar-do (Do answers), radar-do-view (Do filters), radar-picks, radar-gear-hidden, radar-work (Work tracker),
   radar-settings, radar-more (instant ideas), radar-pane (Discover pane), radar-bucket-edits, radar-follow,
-  radar-wind-place, radar-watch, radar-places, radar-wanted-edits, radar-work-seen, radar-scout-wx, radar-scout-hidden, radar-scout-sea, radar-companies, radar-go-seen, radar-ad-votes, radar-backup-at, radar-backup-sent, radar-restore-offered, radar-watch-hidden, radar-seen, radar-seen-start, radar-seen-out, radar-seen-sent, radar-seen-synced, radar-watch-check.
+  radar-wind-place, radar-watch, radar-places, radar-wanted-edits, radar-work-seen, radar-scout-wx, radar-scout-hidden, radar-scout-sea, radar-companies, radar-go-seen, radar-ad-votes, radar-backup-at, radar-backup-sent, radar-restore-offered, radar-watch-hidden, radar-wx, radar-seen, radar-seen-start, radar-seen-out, radar-seen-sent, radar-seen-synced, radar-watch-check.
   sessionStorage: radar-reload-for.
 - **Notes to Claude** (`js/notes.js`): add interest (`radar-interest`), bucket wish (`radar-bucket`), reactions
   (`radar-feedback`), city to research (`radar-location`, title `I'm in <city, country> until <YYYY-MM-DD>`).
@@ -428,3 +428,19 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   NL/BE/DE and around the travel focus; city notes look for them too; handpan workshops come from the courses task.
   All carry `theme: "handpan"` (row label "Handpan"); sources in `interests.handpan.sources`. Pushed (concerts switch)
   only when near and limited.
+- **Quality report** (11 Dec): `prepare` snapshots item ids, `finish` counts what the run added (`set_status(..., added)`);
+  status.json `quality` {task: [{at, added, ok}], last 8} (public: counts only) and `alerted` {key|task: day}. Settings
+  shows "New per run: …", "you liked N of M" (this phone's reactions to things found in the last 30 days, per task by
+  kind) and "(stuck)". `quality()` pushes when the API key is refused or credit is out (at once, once a day) or when a
+  search (not inbox, apply, wing) failed or added nothing twice in a row (once every 3 days); the old push on every
+  failed run is gone. Test: `radar/tools/test_quality.py`. (Found 11 Dec: every run failed from ~8 Dec with "Invalid API key".)
+- **This week** (Today, `drawWeek` in today.js, under the brief): the best 5–8 things from every tab, at most two of a
+  kind, nothing already in Act now: two best wind days, the top windsurf trip (`topTrip` in scout.js), Go (yes list,
+  then fit 4+ near home, weather-aware), concerts and handpan, a course in the next 14 days, a work deadline (Interested
+  or fit 4+), new finds (`gearNews`) and a Watching update from the last 3 days. Swipe left = "Not now"
+  (`radar-hidden` "week:<title>", Undo). Redraws on the `wind` event and `radar-trips`.
+- **Weather** (`js/weather.js`, radar-wx, 3 h): Open-Meteo daily rain, chance of rain and high for Den Haag or the trip
+  place. Go adds `wxScore` (wet: outdoor −25, indoor +10; dry: outdoor +12; by `outdoor` true/false or cat), shows
+  "Rain likely" on outdoor ideas that day and a weather line (`#goWx`) for 4 days. Nothing is hidden.
+- **Share** (`js/share.js`): a Share button in the item and Go detail sheets (not work leads) opens the phone's share
+  sheet with title, date, place and link; without one it opens a WhatsApp share link. Radar sends nothing itself.

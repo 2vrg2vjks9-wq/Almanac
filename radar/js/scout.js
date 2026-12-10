@@ -176,6 +176,7 @@ function detail(t) {
 }
 
 function draw() {
+  setTimeout(() => window.dispatchEvent(new Event("radar-trips")), 0);
   const box = $("windTrips");
   if (!box || !last) return;
   const { weekends, weeks } = last, nh = Object.keys(hidden()).length;
@@ -197,6 +198,8 @@ function draw() {
   const u = $("tripUnhide");
   if (u) u.onclick = () => { const before = get(HIDE_KEY, {}); set(HIDE_KEY, {}); redo(); undoable("Hidden spots are back", () => { set(HIDE_KEY, before); redo(); }); };
 }
+// the best trip right now, for This week on Today
+export const topTrip = () => (last ? last.weekends[0] || last.weeks[0] || null : null);
 let lastRes = null;
 function redo() { if (lastRes) { last = scoutTrips(lastRes, D.config.wind, todayNL()); draw(); } }
 

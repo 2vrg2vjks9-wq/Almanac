@@ -3,7 +3,7 @@
 // - Notifications, the monthly budget and the task switches are kept on this phone (radar-settings) and sent
 //   sealed (a radar-settings note); a script merges them into the encrypted interests without Claude.
 import { $, html, put, ago, fetchT } from "./util.js";
-import { S, save, set, KEYS } from "./store.js";
+import { S, save, set, get, KEYS } from "./store.js";
 import { D } from "./data.js";
 import { showTab, say } from "./ui.js";
 import { track, outboxCount, outboxWhy } from "./notes.js";
@@ -79,6 +79,31 @@ function toggle(group, [k, label, sub]) {
   return html`<label class="tg"><span><b>${label}</b><small>${sub}</small></span><input type="checkbox" role="switch" data-g="${group}" data-k="${k}"${on ? " checked" : ""}></label>`;
 }
 
+// Quality: what each search added in its last runs (status.json `quality`, counts only) and, from this phone's own
+// reactions to things it found in the last 30 days, how many you liked out of those you reacted to.
+const TASK_OF = (it) => (it.kind === "work" || it.kind === "freelance" ? "work" : it.kind === "course" ? "courses" : it.kind === "bucket" ? "bucket" : it.kind === "concert" ? "concerts" : "daily");
+function liked() {
+  const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), out = {};
+  const add = (task, v) => { if (!v) return; const o = out[task] || (out[task] = { up: 0, n: 0 }); o.n++; if (v > 0) o.up++; };
+  ((D.feed && D.feed.items) || []).filter((it) => String(it.found || "") >= cut).forEach((it) => {
+    const r = S.reactions[it.id], w = S.work && S.work[it.id];
+    add(TASK_OF(it), w ? (w.state === "skip" ? -1 : 1) : S.saved[it.id] ? 1 : r && r.v ? r.v : S.hidden[it.id] ? -1 : 0);
+  });
+  ((D.things && D.things.ideas) || []).filter((it) => String(it.found || "") >= cut).forEach((it) => { const a = S.do && S.do[it.id]; add("daily", a ? a.v : 0); });
+  const votes = get("radar-ad-votes", {}) || {};
+  ((D.gear && D.gear.ads) || []).filter((a) => String(a.found || "") >= cut).forEach((a) => { const v = votes[a.id]; add("finds", v ? (v.v || (v.up ? 1 : -1)) : 0); });
+  return out;
+}
+function qualityLine(st, k) {
+  const runs = ((st.quality || {})[k] || []).slice(-4);
+  const L = liked()[k];
+  const parts = [];
+  if (runs.length) parts.push("New per run: " + runs.map((r) => (r.ok ? String(r.added) : "–")).join(" · "));
+  if (L && L.n >= 3) parts.push("you liked " + L.up + " of " + L.n);
+  const stuck = runs.length >= 2 && runs.slice(-2).every((r) => !r.ok || !r.added);
+  return parts.length ? html`<small class="st-q${stuck ? " bad" : ""}">${parts.join(", ")}${stuck ? " (stuck)" : ""}</small>` : "";
+}
+
 function drawStatus() {
   const box = $("status"), st = status;
   const waiting = outboxCount(), why = outboxWhy();
@@ -93,7 +118,8 @@ function drawStatus() {
   put(box, html`
     <div class="st-spend"><div class="st-row"><b>${st.mode === "subscription" ? "Your Claude subscription" : "$" + spent.toFixed(2) + " of $" + b + " this month"}</b><small>${st.mode === "subscription" ? "Nothing billed per use" : pct + "%"}</small></div>
       ${st.mode === "subscription" ? "" : html`<div class="bar" role="img" aria-label="${pct}% of the monthly budget used"><i style="width:${pct}%"></i></div>`}</div>
-    <ul class="st-tasks">${tasks.map((k) => html`<li><span>${TASK_NAMES[k]}</span><small class="${st.tasks[k].result === "failed" ? "bad" : ""}">${res(st.tasks[k].result)} ${ago(st.tasks[k].at)}${st.tasks[k].cost ? ", $" + (+st.tasks[k].cost).toFixed(2) : ""}</small></li>`)}</ul>
+    <ul class="st-tasks">${tasks.map((k) => html`<li><span>${TASK_NAMES[k]}${qualityLine(st, k)}</span><small class="${st.tasks[k].result === "failed" ? "bad" : ""}">${res(st.tasks[k].result)} ${ago(st.tasks[k].at)}${st.tasks[k].cost ? ", $" + (+st.tasks[k].cost).toFixed(2) : ""}</small></li>`)}</ul>
+    ${(st.alerted || {}).key && tasks.some((k) => st.tasks[k].result === "failed") ? html`<p class="st-warn">The searches can't reach Claude: the API key was refused or the credit ran out. Make a new key at console.anthropic.com and save it as ANTHROPIC_API_KEY in the repo's Actions secrets.</p>` : ""}
     ${bad.length ? html`<p class="st-warn">${bad.map((k) => TASK_NAMES[k]).join(" and ")} didn't finish last time; Radar tries again on the next run.</p>` : ""}
     <p class="st-line">${waiting ? html`<span class="st-warn">${waiting} ${waiting === 1 ? "note is" : "notes are"} waiting to send. ${why}</span>` : "No notes waiting to send."}</p>
     <p class="st-line">${D.feed && D.feed.updated ? "Feed updated " + ago(D.feed.updated) : ""}${D.things && D.things.updated ? ", ideas " + ago(D.things.updated) : ""}${D.gear && D.gear.updated ? ", finds " + ago(D.gear.updated) : ""}.</p>`);

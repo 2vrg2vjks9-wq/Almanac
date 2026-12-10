@@ -4,6 +4,7 @@ import { html, d, pad, longDate, safeUrl, mapUrl } from "./util.js";
 import { openSheet, paintSheet, sheetOpen, closeSheet, say } from "./ui.js";
 import { S, save } from "./store.js";
 import { track } from "./notes.js";
+import { shareButton, wireShare } from "./share.js";
 import { metaLine, dueHTML, flagsHTML, reactButtons, placeOf, calable, act, deadline, workSub, trackButtons, setTrack } from "./feed.js";
 import { isWork, emit } from "./data.js";
 import { trackButton, wireTrackButton } from "./companies.js";
@@ -30,6 +31,7 @@ function body(it) {
     it.gone && html`<a class="btn" href="${web}" target="_blank" rel="noopener">Search the web</a>`,
     hasMap && html`<a class="btn ghost" href="${mapUrl(it.lat, it.lon)}" target="_blank" rel="noopener">Show on map</a>`,
     trackButton(it),
+    !isWork(it) && !it.gone && shareButton(),
     calable(it) && html`<button class="btn ghost" type="button" data-a="ics">${isWork(it) && deadline(it) && !(workSub(it) === "event" && it.start) ? "Add deadline to calendar" : "Add to calendar"}</button>`,
   ].filter(Boolean);
   return html`<div class="meta">${metaLine(it)}</div>
@@ -54,6 +56,7 @@ export function openItem(it) {
     wireTrackButton(el, current);
     const dl = el.querySelector('[data-a="dead"]');
     if (dl) dl.onclick = () => deadLink(current);
+    wireShare(el, current);
   }, it.title);
 }
 // "Link doesn't work": hides the item here at once; the tracker note lets task.py remove it everywhere and keeps

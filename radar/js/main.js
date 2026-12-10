@@ -9,6 +9,7 @@ import { drawWatching } from "./watching.js";
 import { initFresh } from "./fresh.js";
 import { initTune } from "./tune.js";
 import { drawCourses } from "./courses.js";
+import { loadWx } from "./weather.js";
 import { drawCompanies, initCompanies } from "./companies.js";
 import { drawWorkPrefs, groupRank } from "./workprefs.js";
 import { setGroupRank } from "./feed.js";
@@ -107,6 +108,7 @@ async function loadAll() {
     if (!src) { $("lead").textContent = "Radar needs a connection the first time you open it."; $("leadSub").textContent = ""; return; }
     start();
     loadScout();
+    loadWx();
     await loadWind();
   } finally {
     busy = false;

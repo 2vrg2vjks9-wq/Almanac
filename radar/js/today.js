@@ -5,13 +5,15 @@
 // - Weekend (Thursday to Sunday, on Today): rideable wind on Saturday and Sunday next to your yes list that weekend.
 import { $, html, put, d, today, shortDate, getJSON } from "./util.js";
 import { S } from "./store.js";
-import { D, visible, isWork, tripPoint, nearTrip, emit } from "./data.js";
+import { D, visible, isWork, tripPoint, nearTrip, emit, on } from "./data.js";
 import { net } from "./wind.js";
 import { showTab, showPane, swipeRow, undoable, say } from "./ui.js";
 import { S as Store, save, get, set, KEYS } from "./store.js";
 import { ideas, answer, isDone, eligible, ideaPast, placeText, prepText, sortByDate, openIdea, decide, findPadel } from "./do.js";
 import { deadline, tracked, WORK_LABEL, workSub, newLeads } from "./feed.js";
 import { gearNews } from "./gear.js";
+import { topTrip } from "./scout.js";
+import { wx, wxText, wet, place, ideaDay } from "./weather.js";
 
 let openItem = () => {};
 export function setTodayOpener(fn) { openItem = fn; }
@@ -122,8 +124,66 @@ export function drawWeekend() {
   });
 }
 
+// --- This week (the owner's wish of 11 Dec): the best 5 to 8 things from every tab in one place, at most two
+// of a kind, nothing that's already in Act now. Wind days, a windsurf trip, Go (yes list first, then strong ideas,
+// with the weather), concerts and handpan, a course, a work deadline, a good find and a Watching update.
+const inWeek = (s, n = 7) => { const x = d(s); return !!x && x >= today() && days(x) <= n; };
+function weekItems() {
+  const out = [], act = new Set(actItems().map((x) => x.title));
+  const wxOf = (k) => (k && wx.days[k] ? wxText(k) : "");
+  // wind: the longest rideable window on the two best days
+  const byDay = {};
+  (net.sessions || []).forEach((x) => { if (inWeek(x.Dy.day) && (!byDay[x.Dy.day] || x.r.len > byDay[x.Dy.day].r.len)) byDay[x.Dy.day] = x; });
+  Object.values(byDay).sort((a, b) => b.r.len - a.r.len).slice(0, 2).forEach((x) => out.push({ k: "wind", rank: 0, at: d(x.Dy.day), title: (x.k === "wing" ? "Wingfoil" : "Windsurf") + " at " + x.spot.name,
+    sub: "Wind · " + x.r.from + "–" + x.r.to + ", ~" + x.r.kn + " kn " + x.r.dir, open: () => showTab("wind") }));
+  const tr = topTrip();
+  if (tr) out.push({ k: "trip", rank: 3, at: d(tr.from), title: "Windsurf trip: " + tr.spot.name, sub: "Trip · " + (tr.cost.how === "car" ? "by car" : "by plane") + ", ~€" + Math.round(tr.eur),
+    open: () => { showTab("wind"); const b = $("windTrips"); if (b) setTimeout(() => b.scrollIntoView({ block: "start" }), 60); } });
+  // Go: yes list this week first, then strong ideas near home, weather-aware
+  const on = (it) => { const s = d(it.start), e = d(it.end); return s ? inWeek(it.start) || (s <= today() && (!e || e >= today())) : !!e && e >= today(); };
+  const goList = ideas().filter((it) => !ideaPast(it) && !isDone(it) && on(it) && !(answer(it) && answer(it).v < 0) && ((answer(it) && answer(it).v > 0) || (eligible(it) && (it.fit || 3) >= 4 && homeIdea(it))))
+    .map((it) => { const k = ideaDay(it), yes = !!(answer(it) && answer(it).v > 0); return { it, k, yes, sc: (yes ? 50 : 0) + (it.fit || 3) * 5 + (k && wet(k) ? (place(it) === "out" ? -15 : 5) : 0) }; })
+    .sort((a, b) => b.sc - a.sc).slice(0, 2);
+  goList.forEach(({ it, k, yes }) => out.push({ k: "go", rank: yes ? 0 : 2, at: d(it.start) && d(it.start) > today() ? d(it.start) : today(), title: it.title,
+    sub: (yes ? "On your list" : "Go") + (placeText(it) ? " · " + placeText(it) : "") + (wxOf(k) && place(it) ? " · " + wxOf(k) : ""), open: () => openIdea(it) }));
+  const feed = D.feed.items.filter((it) => visible(it) && !S.hidden[it.id]);
+  feed.filter((it) => it.kind === "concert" && inWeek(it.start)).sort((a, b) => (b.theme === "handpan") - (a.theme === "handpan") || (b.fit || 3) - (a.fit || 3)).slice(0, 2)
+    .forEach((it) => out.push({ k: "show", rank: 1, at: d(it.start), title: it.title, sub: (it.theme === "handpan" ? "Handpan" : "Concert") + (it.city ? " · " + it.city : ""), open: () => openItem(it) }));
+  feed.filter((it) => it.kind === "course" && inWeek(it.start, 14)).sort((a, b) => (b.fit || 3) - (a.fit || 3)).slice(0, 1)
+    .forEach((it) => out.push({ k: "course", rank: 2, at: d(it.start), title: it.title, sub: "Course" + (it.city ? " · " + it.city : ""), open: () => openItem(it) }));
+  feed.filter((it) => isWork(it) && tracked(it) !== "skip" && tracked(it) !== "applied" && deadline(it) && deadline(it) >= today() && days(deadline(it)) <= 7 && (tracked(it) === "interested" || (it.fit || 3) >= 4)).slice(0, 1)
+    .forEach((it) => out.push({ k: "work", rank: 1, at: deadline(it), title: it.title, sub: "Work · apply by " + shortDate(deadline(it)), open: () => openItem(it) }));
+  const g = gearNews();
+  if (g) out.push({ k: "find", rank: 3, at: today(), title: g.charAt(0).toUpperCase() + g.slice(1), sub: "Finds", open: () => { showTab("saved"); const w = $("wingBox"); if (w) w.scrollIntoView(); } });
+  const W = (D.config && D.config.watching) || {};
+  const wk = Object.keys(W).filter((k) => W[k] && W[k].checked && d(String(W[k].checked).slice(0, 10)) && days(d(String(W[k].checked).slice(0, 10))) >= -3 && (W[k].items || []).length && W[k].summary)
+    .sort((a, b) => String(W[b].checked).localeCompare(String(W[a].checked)))[0];
+  if (wk) out.push({ k: "watch", rank: 3, at: today(), title: String(W[wk].summary).slice(0, 90), sub: "Watching", open: () => { showTab(wk === "policy" ? "work" : "saved"); } });
+  return out.filter((x) => !act.has(x.title) && !Store.hidden["week:" + x.title])
+    .sort((a, b) => a.rank - b.rank || (a.at || 0) - (b.at || 0)).slice(0, 8).sort((a, b) => (a.at || 0) - (b.at || 0) || a.rank - b.rank);
+}
+function drawWeek() {
+  const box = $("week");
+  if (!box) return;
+  const list = weekItems();
+  $("weekHead").hidden = box.hidden = !list.length;
+  if (!list.length) return;
+  put(box, html`${list.map((x, i) => html`<button class="mini" type="button" data-i="${i}"><span class="when">${x.at ? dayLabel(x.at) : "This week"}</span><span class="what"><b>${x.title}</b><small>${x.sub}</small></span></button>`)}`);
+  box.querySelectorAll(".mini").forEach((b) => {
+    const x = list[+b.dataset.i];
+    b.onclick = () => x.open();
+    swipeRow(b, () => x.open(), () => {
+      Store.hidden["week:" + x.title] = Date.now(); save("hidden"); drawWeek();
+      undoable("Taken off This week.", () => { delete Store.hidden["week:" + x.title]; save("hidden"); drawWeek(); });
+    }, ["Open", "Not now"]);
+  });
+}
+
+// wind sessions and trips arrive after the first draw
+on("wind", () => { if (D.feed) drawWeek(); });
+window.addEventListener("radar-trips", () => { if (D.feed) drawWeek(); });
 window.addEventListener("radar-seen", () => { if (D.feed) { clearTimeout(window.__briefT); window.__briefT = setTimeout(drawBrief, 300); } });
-export function drawToday() { if (!D.feed) return; drawBrief(); drawAct(); drawWeekend(); paintTrip(); }
+export function drawToday() { if (!D.feed) return; drawBrief(); drawWeek(); drawAct(); drawWeekend(); paintTrip(); }
 
 // --- Trip mode banner (Discover) ------------------------------------------------------------------------------
 export function paintTrip() {

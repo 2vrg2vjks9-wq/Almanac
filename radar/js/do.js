@@ -10,6 +10,8 @@ import { S, save, get, set, KEYS } from "./store.js";
 import { D, emit, Q, mergePicks, refreshUntil, tripPoint } from "./data.js";
 import { openSheet, sheetOpen, paintSheet, swipeRow, say, undoable, currentTab } from "./ui.js";
 import { ics } from "./detail.js";
+import { shareButton, wireShare } from "./share.js";
+import { wxScore, rainFlag, wx, wxText, dayKey } from "./weather.js";
 import { signed } from "./vault.js";
 import { note, SERVER, authFailed, signedOut, track } from "./notes.js";
 
@@ -132,7 +134,7 @@ function score(it) {
   let y = 0, n = 0;
   Object.values(S.do).forEach((a) => { if (a.cat === it.cat) { if (a.v > 0) y++; else if (a.v < 0) n++; } });
   sc += Math.max(-15, Math.min(15, (y - n) * 3));
-  return sc;
+  return sc + wxScore(it); // indoor first on wet days, outdoor first on dry ones
 }
 
 // --- Answers --------------------------------------------------------------------------------------------
@@ -187,7 +189,7 @@ const Y = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const N = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
 function meta(it) {
   const st = status(it);
-  return html`<span class="dot c-${it.cat}" aria-hidden="true"></span><span>${CATS[it.cat] || "Idea"}</span>${st ? html`<span class="state ${st[0]}">${st[1]}</span>` : ""}`;
+  return html`<span class="dot c-${it.cat}" aria-hidden="true"></span><span>${CATS[it.cat] || "Idea"}</span>${st ? html`<span class="state ${st[0]}">${st[1]}</span>` : ""}${rainFlag(it) ? html`<span class="state wet">Rain likely</span>` : ""}`;
 }
 export const placeText = (it) => [it.venue, it.area, it.city].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(", ");
 function travelText(it) {
@@ -321,6 +323,8 @@ function drawAll() {
   lastOrder = list.map((it) => it.id);
   const near = list.filter((it) => cityKey(it) === "haag"), far = list.filter((it) => cityKey(it) !== "haag");
   const group = (title, sub, arr, isFar) => (arr.length ? html`<div class="cityline"><span class="flagmark${isFar ? " far" : ""}" aria-hidden="true"></span><h3>${title}</h3><small>${sub}</small></div><div class="sheet">${arr.map(rowHTML)}</div>` : "");
+  const wl = $("goWx"), ks = [0, 1, 2, 3].map((i) => { const x = today(); x.setDate(x.getDate() + i); return dayKey(x); }).filter((k) => wx.days[k]);
+  if (wl) { wl.hidden = !ks.length; wl.textContent = ks.length ? "Weather: " + ks.map((k, i) => (i === 0 ? "today" : i === 1 ? "tomorrow" : new Date(k + "T12:00").toLocaleDateString("en-GB", { weekday: "short" })) + " " + wxText(k).toLowerCase()).join(" · ") + ". Indoor things come first on wet days, outdoor ones on dry days." : ""; }
   put($("doAll"), list.length
     ? html`${group(homeName() + " & around", near.length + (near.length === 1 ? " idea" : " ideas"), near, false)}${group("Worth the trip", "only the strongest matches", far, true)}`
     : html`<div class="sheet"><p class="empty">${Q.q ? "Nothing matches “" + Q.q + "”." : "Nothing for this filter. Try another time or place."}</p></div>`);
@@ -358,6 +362,7 @@ function sheetBody(it) {
     url && html`<a class="btn" href="${url}" target="_blank" rel="noopener">Open details</a>`,
     hasMap && html`<a class="btn ghost" href="${mapUrl(it.lat, it.lon)}" target="_blank" rel="noopener">Show on map</a>`,
     it.start && html`<button class="btn ghost" type="button" data-a="ics">Add to calendar</button>`,
+    shareButton(),
   ].filter(Boolean);
   return html`<div class="meta">${meta(it)}</div>
     <h2 class="sheet-title" id="sheetTitle">${it.title}</h2>
@@ -373,6 +378,7 @@ export function openIdea(it) {
     el.querySelectorAll(".vote").forEach((b) => { b.onclick = () => decide(current, +b.dataset.v); });
     const c = el.querySelector('[data-a="ics"]');
     if (c) c.onclick = () => ics(Object.assign({ place: it.venue }, current));
+    wireShare(el, current);
   }, it.title);
 }
 function refreshIdea() { if (sheetOpen() && current && document.querySelector("#sheetBody .react.two")) paintSheet(); }

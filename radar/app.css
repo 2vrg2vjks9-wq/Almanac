@@ -655,3 +655,7 @@ button.rday:active { background: var(--sunk); }
 /* Undo must stay reachable when something is undone inside a sheet (Tune): lift it above the sheet then */
 body.locked #undoBar { z-index: 25; bottom: calc(env(safe-area-inset-bottom) + 16px); }
 .dead-link { color: var(--ink-3); font-weight: 500; margin-top: 4px; }
+.st-tasks li > span { display: flex; flex-direction: column; gap: 2px; }
+.st-tasks .st-q { text-align: left; font-size: 12.5px; }
+.state.wet { color: var(--marine); }
+.wx-line { margin: 4px 0 10px; }

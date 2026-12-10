@@ -772,6 +772,7 @@ def save_quietly(name):
 
 def prepare(name):
     vault("unlock")
+    snapshot_ids()
     if name == "wing":
         ip, gp = os.path.join(PLAIN, "interests.json"), os.path.join(PLAIN, "gear.json")
         it = json.load(open(ip))
@@ -889,7 +890,87 @@ def status():
         return {}
 
 
-def set_status(name, result, cost=None):
+# --- Quality report (the owner's wish of 11 Dec): how many new things each run added, and an alert when a
+# search is stuck. status.json `quality` {task: [{at, added, ok}] (last 8)} is public: counts only. A broken key or
+# empty credit pushes at once (once a day); any other search that failed or added nothing twice in a row pushes
+# once every 3 days. Inbox, apply and the wingfoil watch are left out (finding nothing there is normal).
+QUALITY_SKIP = {"inbox", "apply", "wing"}
+TASK_LABEL = {"daily": "daily update", "finds": "second-hand finds", "concerts": "concerts and handpan", "work": "work search",
+              "bucket": "bucket list", "watch": "Watching", "courses": "courses"}
+RUN_ERROR = {"kind": "none"}
+
+
+def item_ids():
+    """Keys of every item in the data (feed, ideas, ads, Watching), to count what a run added."""
+    ids = set()
+    for n, key in (("feed", "items"), ("things", "ideas"), ("gear", "ads")):
+        try:
+            d = json.load(open(os.path.join(PLAIN, n + ".json")))
+        except Exception:
+            continue
+        ids |= {n + ":" + str(x["id"]) for x in d.get(key) or [] if isinstance(x, dict) and x.get("id") is not None}
+    try:
+        w = json.load(open(os.path.join(PLAIN, "interests.json"))).get("watching") or {}
+        for k, m in (w.items() if isinstance(w, dict) else []):
+            for x in (m.get("items") or []) if isinstance(m, dict) else []:
+                if isinstance(x, dict):
+                    ids.add("w:%s:%s" % (k, x.get("id") or x.get("url") or x.get("title")))
+    except Exception:
+        pass
+    return ids
+
+
+def snapshot_ids():
+    try:
+        json.dump(sorted(item_ids()), open(os.path.join(TMP, "radar-ids.json"), "w"))
+    except Exception:
+        pass
+
+
+def added_count():
+    try:
+        before = set(json.load(open(os.path.join(TMP, "radar-ids.json"))))
+    except Exception:
+        return None
+    return len(item_ids() - before)
+
+
+def quality(d, name, ok, added):
+    """Add this run to status `quality` and push when the search is stuck (see above)."""
+    import datetime
+    if name in ("apply",):
+        return
+    q = d.setdefault("quality", {})
+    runs = (q.get(name) or [])[-7:] + [{"at": datetime.date.today().isoformat(), "added": added if added is not None else 0, "ok": ok}]
+    q[name] = runs
+    today = datetime.date.today()
+    sent = d.setdefault("alerted", {})
+    kind = str(RUN_ERROR.get("kind", "none")).lower()
+    key_bad = kind in ("auth", "credit") or "api key" in kind or "x-api-key" in kind
+    msg, akey, every = None, name, 3
+    if not ok and key_bad:
+        msg = ("Radar can't reach Claude: the API key was refused, so no search can run. Make a new key at "
+               "console.anthropic.com and save it as ANTHROPIC_API_KEY in the Almanac repo (Settings, Secrets, Actions).")
+        if kind == "credit":
+            msg = "Radar's searches stopped: the Anthropic account is out of credit. Top it up at console.anthropic.com (Billing)."
+        akey, every = "key", 1
+    elif name not in QUALITY_SKIP and len(runs) >= 2 and all((not r["ok"]) or not r["added"] for r in runs[-2:]):
+        failed = all(not r["ok"] for r in runs[-2:])
+        msg = "Radar's %s %s in its last 2 runs. It keeps trying; Settings shows each search's results." % (
+            TASK_LABEL.get(name, name), "didn't finish" if failed else "found nothing new")
+    if not msg:
+        return
+    last = sent.get(akey)
+    if last and (today - datetime.date.fromisoformat(last)).days < every:
+        return
+    sent[akey] = today.isoformat()
+    try:
+        notify(msg)
+    except Exception:
+        pass
+
+
+def set_status(name, result, cost=None, added=None):
     """Record a task's last run for the app's status card and the catch-up: when, how it went, what it cost.
     Only dates, fixed outcome words and amounts: the file is public."""
     import datetime
@@ -899,7 +980,11 @@ def set_status(name, result, cost=None):
     e = {"at": now, "result": result}
     if cost is not None:
         e["cost"] = round(cost, 3)
+    if added is not None:
+        e["added"] = added
     t[name] = e
+    if result in ("ok", "failed"):
+        quality(d, name, result == "ok", added)
     d["month"] = month()
     d["spent"] = round(float(ledger().get(month(), 0)), 3)
     d["budget"] = budget()
@@ -988,6 +1073,7 @@ def run_facts():
         # failed before Claude did any work: the message is an API or CLI error, never data, so it's safe to show
         kind = "api: " + " ".join(str(out.get("result") or err or "?").split())[:160]
     cost = out.get("total_cost_usd")
+    RUN_ERROR["kind"] = kind
     say("run: outcome=%s turns=%s cost=%s error=%s" % (
         out.get("subtype", "no output"), out.get("num_turns", "?"),
         ("$%.2f" % cost) if isinstance(cost, (int, float)) else "?", kind))
@@ -1072,9 +1158,8 @@ def finish(name):
             say("stopped at the cost cap: saving what it finished")
         if res is None:
             say("Claude didn't finish: nothing saved, notes stay open")
-            set_status(name, "failed", cost_now)
+            set_status(name, "failed", cost_now, 0)  # quality() pushes when the key is refused or it keeps failing
             save_spend()
-            notify("Radar's %s task didn't finish today; it tries again next time." % name)
             sys.exit(1)
         # validate what Claude left, then encrypt (only changed files are rewritten)
         for f in glob.glob(os.path.join(PLAIN, "*.json")):
@@ -1091,7 +1176,7 @@ def finish(name):
         os.remove(os.path.join(PLAIN, "tasks.json"))
         stamp()
         res = filter_push(res)  # drop what was pushed or seen before; saved in interests before the lock
-        set_status(name, "ok", cost_now)
+        set_status(name, "ok", cost_now, added_count())
         worth = worth_pushing(name, res, PUSH.get(name, name))  # before the commit, so the push hash is saved
         vault("lock")
         files = ["radar/data/%s.enc.json" % n for n in DATA] + [f for f in ("radar/spend.json", "radar/status.json")
