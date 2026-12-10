@@ -127,7 +127,8 @@ export function dueHTML(it) {
 }
 export const flagsHTML = (it) => {
   const eco = isWork(it) && isEco(it) ? html`<span class="flag eco">Startups${ECO_ROLE[it.eco_role] ? " · " + ECO_ROLE[it.eco_role] : ""}</span>` : "";
-  const regen = isWork(it) && it.theme === "regen" ? html`<span class="flag eco">Regenerative</span>` : "";
+  const regen = isWork(it) && it.theme === "regen" ? html`<span class="flag eco">Regenerative</span>`
+    : isWork(it) && it.theme === "wing" ? html`<span class="flag eco">Wingfoil instructor</span>` : "";
   const f = Array.isArray(it.flags) ? it.flags : [];
   return eco || regen || f.length ? html`<div class="flags">${eco}${regen}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
 };

@@ -163,6 +163,13 @@ Always include regenerative economics (doughnut and wellbeing economy, circular 
 tanks and research roles) and regenerative finance (nature and biodiversity finance, regenerative agriculture funds,
 community and ReFi funding, natural-capital roles) in the search: mark those items `theme: "regen"` and keep good
 pages in `interests.freelance.sources` with what = "regenerative".
+Always include wingfoil instructor and coaching work too (kind "freelance", sub "freelance", `theme: "wing"`):
+weekend and part-time instructor work at kite, wing and windsurf schools on the Dutch coast and lakes; seasonal
+stints at schools in windsurf destinations abroad (Canaries, Tarifa, Portugal, Greece, Sardinia and the like), with
+the season's dates; and coaching at wing camps, clinics and events. Give the school or organiser as org, the
+dates or season, what qualification they ask for, and the pay or what's offered (board and lodging) when the page
+says it. Keep good pages (school vacancy pages, instructor job boards) in `interests.freelance.sources` with
+what = "wingfoil"; aim for 1 to 3 live items.
 Startup-ecosystem work is part of the normal search too (skip it only when `settings.work.startups.on` is false; when
 `settings.work.startups` is missing, use every role, organisation, place and cross-border option below): look for it and mark those items `eco: true` with
 `eco_role` mentor | programme | jury | coach: mentor or expert-in-residence pools, programme lead or manager roles,
