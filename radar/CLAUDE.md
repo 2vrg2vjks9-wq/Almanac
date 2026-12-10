@@ -406,3 +406,5 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
 - **Results only on You** (10 Dec): You › Bucket list shows only the good moments (`#bucketHits`: bucket feed items for
   current wishes); the wishes themselves (`#bucketList` with Edit/swipe, Claude's ideas, Add, Brainstorm) and Following
   (artists, bells, Follow) sit in You › Tune with the second-hand searches and house choices.
+- **Finds shows ads only** (10 Dec): no intro text or per-search descriptions on You › Finds; each block is the search
+  title with its ad count, and searches without ads don't show (all searches, with Edit, are under You › Tune).

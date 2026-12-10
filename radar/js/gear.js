@@ -169,9 +169,8 @@ function drawWing() {
   const all = ads(WING);
   const list = sortAds(all.filter((a) => type === "all" || a.type === type));
   const u = D.gear && D.gear.updated;
-  $("gearSub").textContent = u
-    ? all.length + (all.length === 1 ? " ad" : " ads") + " that fit your sizes and budget, checked " + ago(u) + "."
-    : "No scan yet. A Claude task checks Marktplaats, 2dehands, Kleinanzeigen and Vinted every morning.";
+  const c = $("wingCount"); // Finds shows results only: the count sits in the heading, the explanations are under Tune
+  if (c) { c.hidden = !all.length; c.textContent = all.length; }
   put(box, list.length ? html`${list.map((a) => rowHTML(a, "Check size", all))}` : html`<p class="empty">${u ? "Nothing matches right now." : "The first scan fills this in."}</p>`);
   wireHide(box);
 }
@@ -227,16 +226,15 @@ function editSearch(id) {
 function drawWanted() {
   const box = $("wanted");
   if (!box) return;
-  const wanted = searches().filter((w) => w.id !== WING);
+  // only searches with ads show here; every search (with Edit) is listed under Tune
+  const wanted = searches().filter((w) => w.id !== WING && ads(w.id).length);
   box.hidden = !wanted.length;
   if (!wanted.length) return;
   const u = D.gear && D.gear.updated;
   put(box, html`${wanted.map((w) => {
     const list = sortAds(ads(w.id)), hits = list.filter((a) => a.match === "hit").length;
     return html`<section class="want" data-w="${w.id}">
-      <div class="bk-h"><h3>${w.title}</h3></div>
-      ${w.edited ? html`<p class="want-sub">Changed. The next morning scan uses it.</p>` : ""}
-      <p class="want-sub">${w.short || ""}${w.short ? " " : ""}${u ? (list.length ? list.length + (list.length === 1 ? " ad" : " ads") + (hits ? ", " + hits + " clear " + (hits === 1 ? "match" : "matches") : "") + ", checked " + ago(u) + "." : "Nothing right now, checked " + ago(u) + ".") : "The first scan fills this in."}</p>
+      <div class="bk-h"><h3>${w.title} <span class="h-count">${String(list.length)}</span></h3></div>
       ${list.length ? html`<div class="want-list">${list.map((a) => rowHTML(a, "Check fit", list))}</div>` : ""}
     </section>`;
   })}`);
