@@ -112,6 +112,13 @@ jobs:
           PK: ${{ secrets.PK || secrets.RADAR_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 radar/tools/task.py apply
+      - name: Check links (removes items whose page is gone; at most once every 20 hours)
+        if: steps.pick.outputs.task != 'apply'
+        continue-on-error: true
+        env:
+          PK: ${{ secrets.PK || secrets.RADAR_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 radar/tools/task.py links
       - name: Unlock and gather notes
         if: steps.pick.outputs.task != 'apply'
         id: prep

@@ -131,9 +131,10 @@ export const flagsHTML = (it) => {
   const regen = isWork(it) && it.theme === "regen" ? html`<span class="flag eco">Regenerative</span>`
     : isWork(it) && it.theme === "wing" ? html`<span class="flag eco">Wingfoil instructor</span>` : "";
   const jpeu = isWork(it) && it.jpeu ? html`<span class="flag eco">Japan–Europe</span>` : "";
+  const goneF = it.gone ? html`<span class="flag">Page gone</span>` : "";
   const course = it.kind === "course" ? html`<span class="flag eco">${COURSE_LEN[it.length] || "Course"}</span>` : "";
   const f = Array.isArray(it.flags) ? it.flags : [];
-  return eco || regen || jpeu || course || f.length ? html`<div class="flags">${course}${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
+  return goneF || eco || regen || jpeu || course || f.length ? html`<div class="flags">${goneF}${course}${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
 };
 export function reactButtons(it, labels) {
   const r = S.reactions[it.id], up = !!(r && r.v > 0), down = !!(r && r.v < 0), sv = !!S.saved[it.id], hd = !!S.hidden[it.id];
@@ -191,7 +192,7 @@ export function setOpener(fn) { openItem = fn; }
 function mount(box, list, big, empty) {
   put(box, list.length ? html`${list.map((it) => itemHTML(it, big))}` : html`<p class="empty">${empty}</p>`);
   box.querySelectorAll(".item").forEach((el) => {
-    const it = D.byId[el.dataset.id];
+    const it = D.byId[el.dataset.id] || list.find((x) => String(x.id) === el.dataset.id); // gone items aren't in byId
     el.querySelector(".open").onclick = () => openItem(it);
     el.querySelectorAll(".ib").forEach((b) => { b.onclick = () => act(it, b.dataset.a); });
     el.querySelectorAll(".tk").forEach((b) => { b.onclick = () => setTrack(it, b.dataset.t); });
@@ -389,7 +390,8 @@ export function drawWork() {
   });
 }
 export function drawSavedItems() {
-  mount($("savedList"), D.feed.items.filter((it) => S.saved[it.id] && !past(it)), false, "Nothing saved yet. Tap the star on anything you want to keep; your yes list is in Discover.");
+  const gone = (D.feed.gone || []).filter((it) => it && it.id != null && S.saved[it.id] && !past(it) && !D.feed.items.some((x) => x.id === it.id));
+  mount($("savedList"), D.feed.items.filter((it) => S.saved[it.id] && !past(it)).concat(gone), false, "Nothing saved yet. Tap the star on anything you want to keep; your yes list is in Discover.");
 }
 export { mount, endsSoon, status as itemStatus, WORK_LABEL };
 export function mountBucketHits(el, wishId) {

@@ -80,7 +80,7 @@ def fixtures():
         it(id="wk-1", kind="work", title="Adaptation finance forum", region="eu", start=DAY(30), org="Delta Works Co"),
         it(id="test-freelance-later", kind="freelance", region="eu", title="Test lead, later deadline", end=DAY(40), org="Test Fund", fit=4, why="Senior role in adaptation finance."),
         it(id="test-freelance-soon", kind="freelance", title="Test lead, deadline soon", end=DAY(9), found=DAY(0)),
-    ]}
+    ], "gone": [it(id="gone-1", kind="exhibition", title="Closed gallery show", city="Den Haag", gone=True, day=DAY(-1))]}
     taste = {"updated": DAY(-1), "learned": ["Likes quiet art."], "more": ["garden"], "less": ["crowds"]}
     idea = lambda **k: dict({"summary": "A test idea.", "why": "test", "url": "https://example.org/", "found": DAY(-5), "fit": 3}, **k)
     things = {"updated": DAY(0) + "T07:00:00+02:00", "note": "test", "ideas": [
@@ -613,6 +613,12 @@ def tabs_suite(browser, site, scheme):
 
     tab(page, "saved")
     check(page.locator("#savedList .item").count() == 1, "%s: saved item listed in Saved" % scheme)
+    # a saved item whose page went offline stays in Saved, marked
+    page.evaluate("""async () => { const st = await import('./js/store.js'); const f = await import('./js/feed.js'); st.S.saved['gone-1'] = 1; f.drawSavedItems(); }"""); page.wait_for_timeout(200)
+    check("Closed gallery show" in page.inner_text("#savedList") and "Page gone" in page.inner_text("#savedList"), "%s: saved item with a gone page shows Page gone" % scheme)
+    page.locator('#savedList .item:has-text("Closed gallery show") .open').click(); page.wait_for_timeout(450)
+    check(page.locator('#sheetBody a:has-text("Search the web")').count() == 1 and page.locator('#sheetBody a:has-text("Open details")').count() == 0, "%s: a gone page offers a web search instead" % scheme)
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
     check(page.locator("#bucketList .bk").count() >= 1 and not page.is_visible("#bucketList"), "%s: wishes sit under Tune" % scheme)
     check(page.locator("#bucketHits .item").count() >= 1 and page.locator("#bucketHits .bk").count() == 0, "%s: Bucket list shows only good moments" % scheme)
     check(page.locator("#learned li").count() >= 1, "%s: What Radar has learned shown" % scheme)
@@ -1045,6 +1051,13 @@ def do_suite(browser, site, scheme):
     page.click('#courseLen [data-k="all"]'); page.click('#courseCat [data-k="making"]'); page.wait_for_timeout(200)
     check(page.locator("#courses .item").count() == 1 and "Pottery" in page.inner_text("#courses"), "%s: courses filter by kind" % scheme)
     page.click('#courseCat [data-k="all"]'); shot(page, "courses-%s.png" % scheme, False)
+    # Link doesn't work: hides the item and tells the tasks
+    page.locator("#courses .item .open").first.click(); page.wait_for_selector("#sheetBody [data-a=dead]", timeout=3000)
+    page.click("#sheetBody [data-a=dead]"); page.wait_for_timeout(300)
+    check(page.locator("#courses .item").count() == 1, "%s: Link doesn't work hides the item" % scheme)
+    page.wait_for_timeout(4500)
+    dn = [unseal(n["body"]) for n in m.notes if n.get("label") == "radar-track" and '"dead"' in unseal(n["body"])]
+    check(dn and "course-pottery" in dn[-1], "%s: a broken link is reported in a tracker note" % scheme)
     page.click('#panes [data-p="foryou"]'); page.wait_for_timeout(200); tab(page, "today"); page.wait_for_timeout(200)
     # the page must sit still when nothing happens (a self-triggering loop froze the tabs on a real phone)
     page.evaluate("() => { window.__mut = 0; new MutationObserver((l) => { window.__mut += l.length; }).observe(document.body, {childList: true, subtree: true, characterData: true}); }")

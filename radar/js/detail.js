@@ -1,9 +1,11 @@
 // Item detail sheet: full summary, why it fits, flags, dates, map link, Open details,
 // Add to calendar (.ics made on the phone) and the reaction buttons.
 import { html, d, pad, longDate, safeUrl, mapUrl } from "./util.js";
-import { openSheet, paintSheet, sheetOpen } from "./ui.js";
+import { openSheet, paintSheet, sheetOpen, closeSheet, say } from "./ui.js";
+import { S, save } from "./store.js";
+import { track } from "./notes.js";
 import { metaLine, dueHTML, flagsHTML, reactButtons, placeOf, calable, act, deadline, workSub, trackButtons, setTrack } from "./feed.js";
-import { isWork } from "./data.js";
+import { isWork, emit } from "./data.js";
 import { trackButton, wireTrackButton } from "./companies.js";
 
 let current = null;
@@ -22,8 +24,10 @@ function body(it) {
   if (it.why) rows.push(["Why it fits", it.why]);
   if (it.found) rows.push(["Found", d(it.found).toLocaleDateString("en-GB", { day: "numeric", month: "long" })]);
   const hasMap = it.lat != null && it.lon != null && isFinite(it.lat) && isFinite(it.lon);
+  const web = "https://www.google.com/search?q=" + encodeURIComponent([it.title, it.city].filter(Boolean).join(" "));
   const acts = [
-    url && html`<a class="btn" href="${url}" target="_blank" rel="noopener">Open details</a>`,
+    url && !it.gone && html`<a class="btn" href="${url}" target="_blank" rel="noopener">Open details</a>`,
+    it.gone && html`<a class="btn" href="${web}" target="_blank" rel="noopener">Search the web</a>`,
     hasMap && html`<a class="btn ghost" href="${mapUrl(it.lat, it.lon)}" target="_blank" rel="noopener">Show on map</a>`,
     trackButton(it),
     calable(it) && html`<button class="btn ghost" type="button" data-a="ics">${isWork(it) && deadline(it) && !(workSub(it) === "event" && it.start) ? "Add deadline to calendar" : "Add to calendar"}</button>`,
@@ -35,7 +39,8 @@ function body(it) {
     ${rows.length ? html`<dl class="facts">${rows.map((r) => html`<div><dt>${r[0]}</dt><dd${r[2] ? html` class="${r[2]}"` : ""}>${r[1]}</dd></div>`)}</dl>` : ""}
     ${acts.length ? html`<div class="sheet-acts">${acts}</div>` : ""}
     <div class="react">${isWork(it) ? trackButtons(it, true) : reactButtons(it, true)}</div>
-    ${isWork(it) ? html`<p class="fine tight">Interested: Radar reminds you 3 days and 1 day before the deadline.</p>` : ""}`;
+    ${isWork(it) ? html`<p class="fine tight">Interested: Radar reminds you 3 days and 1 day before the deadline.</p>` : ""}
+    ${it.gone ? html`<p class="fine tight">This page has gone offline, so Radar took it off its lists.</p>` : url ? html`<button class="linkbtn dead-link" type="button" data-a="dead">Link doesn't work</button>` : ""}`;
 }
 
 export function openItem(it) {
@@ -47,7 +52,18 @@ export function openItem(it) {
     const c = el.querySelector('[data-a="ics"]');
     if (c) c.onclick = () => ics(current);
     wireTrackButton(el, current);
+    const dl = el.querySelector('[data-a="dead"]');
+    if (dl) dl.onclick = () => deadLink(current);
   }, it.title);
+}
+// "Link doesn't work": hides the item here at once; the tracker note lets task.py remove it everywhere and keeps
+// the link out of later runs. Not a thumbs-down: the thing itself may be fine.
+function deadLink(it) {
+  S.hidden[it.id] = 1; save("hidden");
+  track({ dead: [{ id: String(it.id), url: String(it.url || "").slice(0, 500) }] });
+  closeSheet();
+  say("Thanks. Radar took it off and won't show that link again.");
+  emit("change");
 }
 // Called after a reaction so the open sheet shows the new state.
 export function refreshItem() { if (sheetOpen() && current && document.querySelector("#sheetBody .react")) paintSheet(); }

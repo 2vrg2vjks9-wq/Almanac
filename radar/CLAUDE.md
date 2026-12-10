@@ -414,3 +414,12 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   normal feed rows with a length label. Read & listen leaves courses out; For you includes them. Formats: day courses
   in the Randstad, weekends in NL/BE/DE, week immersions abroad, Japan while focus is there. Sources in
   `interests.courses.sources`. Food courses are checked against the diet rules in interests.
+- **Dead links** (10 Dec, the owner's wish): `task.py links` runs before every task run (radar-tasks.yml step "Check
+  links", at most once every 20 hours, no Claude, no cost). It opens links in feed, things, gear and watching not
+  checked in 3 days (max 260 a run) and removes items whose page is gone: 404/410 or a removed-ad page at once; softer
+  signs (domain gone, a deep link landing on the home page, a "not found" title, a "no longer available" text) after two
+  checks on different days. Blocked or slow pages count as alive. Check state in `interests.linkCheck`, removed links
+  (hashed) in `interests.deadLinks`, removed feed items in `feed.gone` (60 days, full item, `gone: true`): You › Saved
+  keeps saved ones with a "Page gone" label and "Search the web" instead of Open details, and `RULES` tells every task
+  never to re-add those urls and to use only the item's own working page. "Link doesn't work" in the details sheet hides
+  the item and sends `dead` [{id, url}] in radar-track; `apply` removes it everywhere. Test: `radar/tools/test_links.py`.

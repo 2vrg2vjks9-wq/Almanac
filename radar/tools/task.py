@@ -267,6 +267,9 @@ RULES = """Cost rules for this run (they come before everything below):
   and opened all known sources; your cap stops the run by itself, so don't stop early to save money.
 - Every new item must be real and current (a page you opened), with found = today, and not already in the data,
   in interests.reviewed, rated down or answered "no" before.
+- Every url must be the item's own page and must work when you open it (not a search result, home page or a page
+  that says it's gone, sold or closed). Never add a url listed in feed.gone (pages that went offline); if a good
+  source moved, find its new page.
 
 """
 
@@ -599,6 +602,144 @@ def wing_check(it, gear):
             age = 99
         return (age >= WING_FALLBACK_H), [], "pages unreadable"
     return bool(new), new[:WING_ADS], "new ads" if new else "nothing new"
+
+
+# --- Dead links (the owner's wish of 10 Dec: no more links to pages that are gone) -------------------------------
+# `links` runs before every task run (radar-tasks.yml), at most once every LINK_EVERY hours, with no Claude and no
+# cost. It opens each link in feed, things, gear and watching that wasn't checked in the last LINK_RECHECK days and
+# removes items whose page is gone. Gone = 404/410, or a removed-ad page; softer signs (the domain no longer resolves,
+# a deep link that now lands on the home page, a "page not found" title) need two checks on different days.
+# Blocked, rate-limited or slow pages count as alive. Removed feed items go to `feed.gone` (60 days) so the app keeps
+# saved ones, marked "Page gone", and the tasks never add those links again. The phone can report a link too
+# ("Link doesn't work" in the details sheet, `dead` in radar-track): apply removes it at once.
+LINK_EVERY, LINK_RECHECK, LINK_MAX = 20, 3, 260
+GONE_TEXT = re.compile(r"niet meer beschikbaar|advertentie is verwijderd|advertentie is niet|nicht mehr verf[üu]gbar|"
+                       r"anzeige ist nicht mehr|annonce n.est plus|no longer available|listing (?:has been |was )?removed|"
+                       r"item (?:has been |was )?(?:sold|removed)|job (?:is )?no longer|vacature is (?:niet meer|gesloten)|"
+                       r"position has been filled|this page (?:does not|doesn.t) exist", re.I)
+NOT_FOUND_TITLE = re.compile(r"\b404\b|not found|niet gevonden|nicht gefunden|introuvable|page (?:does not|doesn.t) exist|"
+                             r"pagina bestaat niet|seite existiert nicht", re.I)
+
+
+def link_state(url):
+    """'dead', 'soft' (needs a second look) or 'ok' for one link."""
+    import socket, urllib.error, urllib.parse
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "nl,en;q=0.8"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            final, body = r.geturl(), r.read(200000).decode("utf-8", "ignore")
+    except urllib.error.HTTPError as e:
+        return "dead" if e.code in (404, 410) else "ok"
+    except urllib.error.URLError as e:
+        return "soft" if isinstance(getattr(e, "reason", None), socket.gaierror) else "ok"
+    except Exception:
+        return "ok"
+    a, b = urllib.parse.urlsplit(url), urllib.parse.urlsplit(final)
+    m = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+    title = re.sub(r"\s+", " ", m.group(1)) if m else ""
+    head = title + " " + re.sub(r"<[^>]+>", " ", body[:60000])[:6000]
+    if GONE_TEXT.search(title) or (GONE_TEXT.search(head) and len(a.path) > 1 and not re.search(r"/(search|zoeken|q)/", a.path)):
+        return "dead" if re.search(r"marktplaats|2dehands|kleinanzeigen|vinted", a.netloc) else "soft"
+    if len(a.path.strip("/")) > 1 and b.path.strip("/") in ("", "en", "nl", "de", "index.html", "home") and not b.query:
+        return "soft"
+    if NOT_FOUND_TITLE.search(title) or re.search(r"/(404|not-found|niet-gevonden|error)(/|\.|$)", b.path, re.I):
+        return "soft"
+    return "ok"
+
+
+def link_items(it, feed, things, gear):
+    """(list, item) pairs for every item with a web link."""
+    out = [(feed.get("items"), x) for x in feed.get("items") or []]
+    out += [(things.get("ideas"), x) for x in things.get("ideas") or []]
+    out += [(gear.get("ads"), x) for x in gear.get("ads") or []]
+    for w in ((it.get("watching") or {}).values() if isinstance(it.get("watching"), dict) else []):
+        if isinstance(w, dict):
+            out += [(w.get("items"), x) for x in w.get("items") or []]
+    return [(l, x) for l, x in out if isinstance(l, list) and isinstance(x, dict) and str(x.get("url") or "").startswith("http")]
+
+
+def drop_dead(it, feed, things, gear, urls=(), ids=()):
+    """Remove items whose url or id is listed; keep removed feed items in feed.gone. Returns how many went."""
+    urls, ids, n = set(urls), {str(i) for i in ids}, 0
+    today = datetime.date.today().isoformat()
+    gone = [g for g in (feed.get("gone") or []) if isinstance(g, dict) and str(g.get("day", "")) >= (datetime.date.today() - datetime.timedelta(days=60)).isoformat()]
+    for lst, x in link_items(it, feed, things, gear) + [(feed.get("items"), x) for x in feed.get("items") or [] if isinstance(x, dict)]:
+        hit = x.get("url") in urls or str(x.get("id")) in ids or ("f-" + str(x.get("id"))) in ids
+        if hit and x in lst:
+            lst.remove(x); n += 1
+            if lst is feed.get("items"):
+                gone.append(dict(x, gone=True, day=today))
+    feed["gone"] = gone[-200:]
+    dead = it.get("deadLinks") if isinstance(it.get("deadLinks"), dict) else {}
+    for u in urls:
+        dead[hashlib.sha256(u.encode()).hexdigest()[:12]] = today
+    cut = (datetime.date.today() - datetime.timedelta(days=180)).isoformat()
+    it["deadLinks"] = {k: v for k, v in dead.items() if v >= cut}
+    return n
+
+
+def plain_data():
+    def load(n, d):
+        f = os.path.join(PLAIN, n + ".json")
+        return json.load(open(f)) if os.path.exists(f) else d
+    return load("interests", {}), load("feed", {"items": []}), load("things", {"ideas": []}), load("gear", {"ads": []})
+
+
+def save_plain(it, feed, things, gear):
+    for n, d in (("interests", it), ("feed", feed), ("things", things), ("gear", gear)):
+        if n == "interests" or os.path.exists(os.path.join(PLAIN, n + ".json")) or d.get("gone"):
+            json.dump(d, open(os.path.join(PLAIN, n + ".json"), "w"), indent=1, ensure_ascii=False)
+
+
+def links():
+    """Check links and remove items whose page is gone (see above). Commits the data when anything changed."""
+    from concurrent.futures import ThreadPoolExecutor
+    st = status()
+    last = (st.get("links") or {}).get("at", "")
+    if last and datetime.datetime.utcnow() - datetime.datetime.fromisoformat(last) < datetime.timedelta(hours=LINK_EVERY):
+        return
+    vault("unlock")
+    try:
+        it, feed, things, gear = plain_data()
+        chk = it.get("linkCheck") if isinstance(it.get("linkCheck"), dict) else {}
+        today = datetime.date.today()
+        due = {}
+        for _, x in link_items(it, feed, things, gear):
+            u = x["url"]; k = hashlib.sha256(u.encode()).hexdigest()[:12]
+            c = chk.get(k) if isinstance(chk.get(k), list) else ["", 0]
+            if not c[0] or (today - datetime.date.fromisoformat(c[0])).days >= LINK_RECHECK or c[1]:
+                due[u] = (k, c)
+        todo = sorted(due, key=lambda u: due[u][1][0])[:LINK_MAX]
+        with ThreadPoolExecutor(10) as ex:
+            states = dict(zip(todo, ex.map(link_state, todo)))
+        dead = set()
+        for u, s in states.items():
+            k, c = due[u]
+            strikes = (c[1] + 1 if c[0] != today.isoformat() else c[1]) if s == "soft" else 0
+            if s == "dead" or strikes >= 2:
+                dead.add(u)
+            chk[k] = [today.isoformat(), strikes]
+        live = {hashlib.sha256(x["url"].encode()).hexdigest()[:12] for _, x in link_items(it, feed, things, gear)}
+        it["linkCheck"] = {k: v for k, v in chk.items() if k in live and k not in {due[u][0] for u in dead}}
+        n = drop_dead(it, feed, things, gear, urls=dead) if dead else 0
+        save_plain(it, feed, things, gear)
+        os.remove(os.path.join(PLAIN, "tasks.json"))
+        vault("lock")
+        st = status(); st["links"] = {"at": datetime.datetime.utcnow().replace(microsecond=0).isoformat(), "checked": len(states), "removed": n}
+        json.dump(st, open(STATUS, "w"), indent=1)
+        say("links: %d checked, %d removed" % (len(states), n))
+        files = ["radar/data/%s.enc.json" % n for n in DATA] + ["radar/status.json"]
+        subprocess.run(["git", "add", "--"] + files, cwd=ROOT, check=True)
+        if subprocess.run(["git", "diff", "--cached", "--quiet", "--"] + files, cwd=ROOT).returncode == 0:
+            return
+        subprocess.run(["git", "-c", "user.name=Radar", "-c", "user.email=radar@users.noreply.github.com",
+                        "commit", "-q", "-m", "Radar links"], cwd=ROOT, check=True)
+        for _ in range(3):
+            if git("pull", "-q", "--rebase", "origin", "main").returncode == 0 and git("push", "-q", "origin", "HEAD:main").returncode == 0:
+                return
+        say("couldn't save the link check; it runs again next time")
+    finally:
+        shutil.rmtree(PLAIN, ignore_errors=True)
 
 
 def save_quietly(name):
@@ -1125,6 +1266,7 @@ def apply():
         it = json.load(open(f))
         spend = 0.0
         done = []
+        dead_urls, dead_ids = set(), set()
         for num, label, body in notes:
             text = vault("open", "-", stdin=body)
             j = None
@@ -1247,6 +1389,13 @@ def apply():
                     apply_companies(it, j["companies"])
                 if isinstance(j.get("adFeedback"), list):
                     apply_ad_feedback(it, j["adFeedback"])
+                if isinstance(j.get("dead"), list):  # "Link doesn't work" in the details sheet
+                    for d in j["dead"][:50]:
+                        if isinstance(d, dict):
+                            if str(d.get("url") or "").startswith("http"):
+                                dead_urls.add(str(d["url"])[:500])
+                            if d.get("id"):
+                                dead_ids.add(str(d["id"])[:90])
                 if isinstance(j.get("seen"), list):  # things the owner has seen or opened in the app
                     rv = it.get("reviewed") if isinstance(it.get("reviewed"), dict) else {}
                     day = datetime.date.today().isoformat()
@@ -1263,11 +1412,15 @@ def apply():
                 except Exception:
                     pass
         json.dump(it, open(f, "w"), indent=1, ensure_ascii=False)
+        if dead_urls or dead_ids:
+            it, feed, things, gear = plain_data()
+            say("reported links: %d removed" % drop_dead(it, feed, things, gear, urls=dead_urls, ids=dead_ids))
+            save_plain(it, feed, things, gear)
         os.remove(os.path.join(PLAIN, "tasks.json"))
         vault("lock")
         if spend:
             record(spend)
-        files = ["radar/data/interests.enc.json"] + (["radar/spend.json"] if os.path.exists(SPEND) else []) + \
+        files = ["radar/data/%s.enc.json" % n for n in DATA] + (["radar/spend.json"] if os.path.exists(SPEND) else []) + \
             (["radar/data/backup.enc.json"] if os.path.exists(os.path.join(ROOT, "radar", "data", "backup.enc.json")) else [])
         subprocess.run(["git", "add", "--"] + files, cwd=ROOT, check=True)
         if subprocess.run(["git", "diff", "--cached", "--quiet", "--"] + files, cwd=ROOT).returncode != 0:
@@ -1288,11 +1441,13 @@ def apply():
 
 
 if __name__ == "__main__":
-    if not (len(sys.argv) == 3 and sys.argv[1] in ("prepare", "finish")) and sys.argv[1:] != ["apply"]:
+    if not (len(sys.argv) == 3 and sys.argv[1] in ("prepare", "finish")) and sys.argv[1:] not in (["apply"], ["links"]):
         print(__doc__); sys.exit(2)
     if not (os.environ.get("PK") or os.environ.get("RADAR_KEY")):
         say("no passphrase: add the PK secret"); sys.exit(1)
     if sys.argv[1] == "apply":
         apply()
+    elif sys.argv[1] == "links":
+        links()
     else:
         (prepare if sys.argv[1] == "prepare" else finish)(sys.argv[2])
