@@ -396,3 +396,10 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
 - **Japan–Europe** (Work): startup and climate-tech opportunities between Japan and Europe (freelance, grants and calls,
   fixed jobs) are always part of the work search, marked `jpeu: true` (label "Japan–Europe", place filter
   "Japan–Europe"). Work leads with region "jp" show even when travel focus isn't Japan (`visible` in data.js).
+- **Tune** (`js/tune.js`, the owner's wish of 10 Dec: settings were crowding out results): Work and You keep only
+  results; a "Tune" button in each header opens a sheet with that tab's settings. Work › Tune: Your work search and
+  Companies you track. You › Tune: second-hand searches (Edit per search, wingfoil first, and "Look for something
+  second-hand") and the houses to watch. The settings live in hidden boxes (`#tuneWorkBox`, `#tuneYouBox`) so their
+  draw functions keep working; opening Tune moves the nodes into the sheet and `onSheetLeave` (ui.js) moves them back
+  before the sheet closes or another sheet replaces it. Tapping a company in Tune closes it and filters the leads.
+  While a sheet is open, the Undo bar sits above it (`body.locked #undoBar`).

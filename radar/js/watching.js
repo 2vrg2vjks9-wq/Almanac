@@ -61,7 +61,7 @@ function block(k) {
     ${asking(k, m) ? html`<p class="tg-note">Asked ${ago(new Date(asking(k, m).t).toISOString())}. A check takes about 5 to 15 minutes; pull down to refresh.</p>` : ""}
     <p class="want-sub">${m && m.summary ? m.summary : sub}${m && m.checked ? html` <small>Checked ${ago(m.checked)}.</small>` : ""}</p>
     <div class="sheet">${itemsHTML(k, m)}</div>
-    ${k === "houses" ? houseForm() : ""}
+    ${k === "houses" && !house().areas.length ? html`<p class="fine">Pick areas under Tune (top of You) to start the houses check.</p>` : ""}
   </section>`;
 }
 
@@ -107,10 +107,11 @@ function wire(box) {
 export function drawWatching() {
   const you = $("watching"), work = $("workPolicy");
   if (you && D.config) {
-    const open = you.querySelector(".house-opts") && you.querySelector(".house-opts").open;
     put(you, html`${block("holiday")}${block("houses")}${block("newbuild")}${block("bonuses")}`);
-    if (open && you.querySelector(".house-opts")) you.querySelector(".house-opts").open = true;
     wire(you);
+    // the house choices live under Tune (top of You), not in the results
+    const ht = $("houseTune");
+    if (ht) { put(ht, houseForm()); const d = ht.querySelector("details"); if (d) d.open = true; wire(ht); }
   }
   if (work && D.config) {
     const m = mon("policy");

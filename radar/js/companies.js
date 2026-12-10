@@ -130,6 +130,7 @@ export function drawCompanies() {
     const c = list.find((x) => x.name === li.dataset.name);
     li.querySelector(".cn").onclick = () => {
       state.company = low(state.company) === low(c.name) ? "" : c.name;
+      closeSheet(); // from Tune: back to the leads
       drawCompanies(); drawWork();
       if (state.company) { const f = $("workFeed"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); }
     };

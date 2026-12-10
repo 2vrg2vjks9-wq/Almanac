@@ -88,9 +88,13 @@ export function say(text) {
 // --- Bottom sheet -------------------------------------------------------------------
 // One sheet for item details, places and short forms. render() returns html``; after(body)
 // wires buttons. Close by the grab handle swipe, tapping outside, Escape or a close button.
-let cur = null, lastFocus = null;
+let cur = null, lastFocus = null, homeHook = null;
+// a sheet that borrows nodes from the page (Tune) gives them back before the body is replaced or the sheet closes
+export function onSheetLeave(fn) { homeHook = fn; }
+function goHome() { if (homeHook) { const f = homeHook; homeHook = null; f(); } }
 export const sheetOpen = () => !!cur;
 export function openSheet(render, after, label) {
+  goHome();
   cur = { render, after };
   lastFocus = document.activeElement;
   const dlg = $("sheet"), panel = $("panel");
@@ -110,6 +114,7 @@ export function paintSheet() {
   if (cur.after) cur.after(body);
 }
 export function closeSheet() {
+  goHome();
   if (!cur) return;
   const dlg = $("sheet"), panel = $("panel");
   cur = null;

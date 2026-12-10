@@ -234,21 +234,28 @@ function drawWanted() {
   put(box, html`${wanted.map((w) => {
     const list = sortAds(ads(w.id)), hits = list.filter((a) => a.match === "hit").length;
     return html`<section class="want" data-w="${w.id}">
-      <div class="bk-h"><h3>${w.title}</h3><button class="linkbtn bk-edit" type="button" data-edit="${w.id}">Edit</button></div>
+      <div class="bk-h"><h3>${w.title}</h3></div>
       ${w.edited ? html`<p class="want-sub">Changed. The next morning scan uses it.</p>` : ""}
       <p class="want-sub">${w.short || ""}${w.short ? " " : ""}${u ? (list.length ? list.length + (list.length === 1 ? " ad" : " ads") + (hits ? ", " + hits + " clear " + (hits === 1 ? "match" : "matches") : "") + ", checked " + ago(u) + "." : "Nothing right now, checked " + ago(u) + ".") : "The first scan fills this in."}</p>
       ${list.length ? html`<div class="want-list">${list.map((a) => rowHTML(a, "Check fit", list))}</div>` : ""}
     </section>`;
   })}`);
   wireHide(box);
+}
+
+// Tune (You): every second-hand search with Edit; the result blocks stay free of settings
+function drawSearchList() {
+  const box = $("searchList");
+  if (!box) return;
+  const all = [{ id: WING, title: "Wingfoil gear" }].concat(searches().filter((w) => w.id !== WING));
+  put(box, html`<ul class="follow searches">${all.map((w) => html`<li><span class="fn">${w.title}${w.edited ? html`<small> · changed</small>` : ""}</span>
+    <button class="linkbtn" type="button" data-edit="${w.id}">Edit</button></li>`)}</ul>`);
   box.querySelectorAll("[data-edit]").forEach((b) => { b.onclick = () => editSearch(b.dataset.edit); });
 }
 
-export function drawGear() { drawWing(); drawWanted(); }
+export function drawGear() { drawWing(); drawWanted(); drawSearchList(); }
 
 export function initGear() {
-  const we = $("wingEdit");
-  if (we) we.onclick = () => editSearch(WING);
   const wb = $("wantBtn");
   if (wb) wb.onclick = () => ask({
     title: "Look for something second-hand", intro: "Say what you want and what would make it a good find. Radar adds it to the searches it runs a few times a day.",
