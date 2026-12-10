@@ -19,7 +19,7 @@ const KIND = { lead: ["lead", "leads", "work"], idea: ["idea", "ideas", "discove
   concert: ["concert", "concerts", "discover"], bucket: ["bucket-list moment", "bucket-list moments", "saved"],
   watch: ["Watching update", "Watching updates", "saved"], policy: ["policy update", "policy updates", "work"], read: ["read", "reads", "discover"] };
 const TABS = ["discover", "wind", "work", "saved"];
-const JUMP = { hSaved: "#savedList", hBucket: "#bucketList", hFollow: "#follow", hFinds: "#wingBox, #wanted", hWatching: "#watching" };
+const JUMP = { hSaved: "#savedList", hBucket: "#bucketHits", hFinds: "#wingBox, #wanted", hWatching: "#watching" };
 
 export const wasSeen = (key) => !!seen[key];
 export function isNew(key, found) {

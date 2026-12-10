@@ -403,3 +403,6 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   draw functions keep working; opening Tune moves the nodes into the sheet and `onSheetLeave` (ui.js) moves them back
   before the sheet closes or another sheet replaces it. Tapping a company in Tune closes it and filters the leads.
   While a sheet is open, the Undo bar sits above it (`body.locked #undoBar`).
+- **Results only on You** (10 Dec): You › Bucket list shows only the good moments (`#bucketHits`: bucket feed items for
+  current wishes); the wishes themselves (`#bucketList` with Edit/swipe, Claude's ideas, Add, Brainstorm) and Following
+  (artists, bells, Follow) sit in You › Tune with the second-hand searches and house choices.

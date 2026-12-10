@@ -6,7 +6,7 @@ import { D, emit, on, refreshUntil } from "./data.js";
 import { note, track, SERVER, authFailed, signedOut } from "./notes.js";
 import { signed } from "./vault.js";
 import { openSheet, closeSheet, showTab, currentTab, showPane, say, swipeRow, undoable } from "./ui.js";
-import { drawSavedItems, mountBucketHits, state, drawFeed, drawWork, justHidden } from "./feed.js";
+import { drawSavedItems, mountBucketHits, mount, state, drawFeed, drawWork, justHidden } from "./feed.js";
 import { past } from "./data.js";
 import { doPending, doLines, markDoSent } from "./do.js";
 
@@ -39,6 +39,15 @@ function saveWish(b, ch) {
   drawBucket();
   if (!ch.remove) say("Saved. The next morning check uses it.");
 }
+// You › Bucket list shows only results: the good moments Radar found, each named after its wish. The wishes
+// themselves (add, edit, remove, brainstorm) are under You › Tune.
+function drawBucketHits(wishes) {
+  const box = $("bucketHits");
+  if (!box) return;
+  const title = {}; wishes.forEach((w) => { title[w.id] = w.title; });
+  const hits = D.feed.items.filter((it) => it.kind === "bucket" && title[it.bucket] && !past(it) && !S.hidden[it.id]);
+  mount(box, hits, false, wishes.length ? "No good moments right now. Radar checks your " + wishes.length + (wishes.length === 1 ? " wish" : " wishes") + " a few times a week; manage them under Tune." : "Add bucket-list wishes under Tune (top of You); good moments for them show here.");
+}
 function drawBucket() {
   const wishes = (D.config.bucketlist || []).map(withEdits).filter((b) => !b.remove), known = {};
   wishes.forEach((b) => { known[String(b.title).toLowerCase()] = 1; });
@@ -53,9 +62,9 @@ function drawBucket() {
   put(box, html`${wishes.map((b) => {
     const n = hitsFor(b.id).length;
     return html`<div class="bk" data-w="${b.id}"><div class="bk-h"><h3>${b.title}</h3><button class="linkbtn bk-edit" type="button" data-e="${b.id}">Edit</button></div>${b.good_time ? html`<p class="bw">Good moment: ${b.good_time}</p>` : ""}${b.where ? html`<p class="bw">Where: ${b.where}</p>` : ""}${b.price && b.price.amount ? html`<p class="bs">Price watch: ${b.price.what ? b.price.what + " " : ""}${b.price.currency === "EUR" || !b.price.currency ? "€" : b.price.currency + " "}${Math.round(b.price.amount)}${b.price.at ? " on " + b.price.at : ""}</p>` : ""}${b.edited ? html`<p class="bs">Changed. Radar uses it from the next morning check.</p>` : ""}
-      ${n ? html`<p class="bs hot">${n === 1 ? "1 good chance right now" : n + " good chances right now"}</p><div class="bkhits" data-b="${b.id}"></div>` : html`<p class="bs">${b.checked ? "Checked " + ago(b.checked) + ". Nothing yet; Radar flags it when the timing is right." : "Not checked yet. The bucket-list check gets to it within a few days."}</p>`}</div>`;
+      ${n ? html`<p class="bs hot">${n === 1 ? "1 good chance right now, under Bucket list" : n + " good chances right now, under Bucket list"}</p>` : html`<p class="bs">${b.checked ? "Checked " + ago(b.checked) + ". Nothing yet; Radar flags it when the timing is right." : "Not checked yet. The bucket-list check gets to it within a few days."}</p>`}</div>`;
   })}${S.bucketSent.map((b) => html`<div class="bk"><h3>${b.title}</h3>${b.good_time ? html`<p class="bw">Good moment: ${b.good_time}</p>` : ""}<p class="bs">Sent. Radar starts watching after the next morning update.</p></div>`)}`);
-  box.querySelectorAll(".bkhits").forEach((el) => mountBucketHits(el, el.dataset.b));
+  drawBucketHits(wishes);
   box.querySelectorAll("[data-e]").forEach((x) => { x.onclick = () => editWish(wishes.find((w) => String(w.id) === x.dataset.e)); });
   // swipe a wish: right edits it, left removes it (after the Undo notice runs out)
   box.querySelectorAll(".bk[data-w]").forEach((el) => {

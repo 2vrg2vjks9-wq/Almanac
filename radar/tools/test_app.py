@@ -611,8 +611,10 @@ def tabs_suite(browser, site, scheme):
 
     tab(page, "saved")
     check(page.locator("#savedList .item").count() == 1, "%s: saved item listed in Saved" % scheme)
-    check(page.locator("#bucketList .bk").count() >= 1, "%s: bucket list shown" % scheme)
+    check(page.locator("#bucketList .bk").count() >= 1 and not page.is_visible("#bucketList"), "%s: wishes sit under Tune" % scheme)
+    check(page.locator("#bucketHits .item").count() >= 1 and page.locator("#bucketHits .bk").count() == 0, "%s: Bucket list shows only good moments" % scheme)
     check(page.locator("#learned li").count() >= 1, "%s: What Radar has learned shown" % scheme)
+    page.click("#tuneYou"); page.wait_for_selector("#sheet.show .tune-slot", timeout=3000); page.wait_for_timeout(350)
     fol = page.inner_text("#follow")
     check("Test Artist" in fol and "Quiet Band" in fol, "%s: Following lists the artists" % scheme)
     bells = (page.locator('#follow li:has-text("Quiet Band") .bell').get_attribute("aria-pressed"), page.locator('#follow li:has-text("Test Artist") .bell').get_attribute("aria-pressed"))
@@ -621,6 +623,7 @@ def tabs_suite(browser, site, scheme):
     check(not page.is_visible('#follow li:has-text("Test Artist")') and "show" in (page.get_attribute("#undoBar", "class") or ""), "%s: unfollowing hides the artist and offers Undo" % scheme)
     page.click("#undoBtn"); page.wait_for_timeout(200)
     check(page.is_visible('#follow li:has-text("Test Artist")'), "%s: Undo keeps following" % scheme)
+    page.click("#sheetClose"); page.wait_for_timeout(400)
     check(page.locator("#gear .ad").count() == 5, "%s: wingfoil ads listed under Finds (bad links left out)" % scheme)
     check(page.locator("#gear b b").count() == 0, "%s: ad titles stay text" % scheme)
     check("Good deal" in page.inner_text("#gear") and "below similar ads" in page.inner_text("#gear"), "%s: a cheap ad is flagged as a good deal" % scheme)
@@ -663,10 +666,12 @@ def tabs_suite(browser, site, scheme):
     shot(page, "saved-%s-full.png" % scheme)
 
     # Bucket list: edit a wish
+    page.click("#tuneYou"); page.wait_for_selector("#sheet.show .tune-slot", timeout=3000); page.wait_for_timeout(350)
+    check(page.is_visible("#sheetBody #bucketList") and page.is_visible("#sheetBody #bucketBtn"), "%s: Tune holds the bucket list and Add" % scheme)
     page.click('#bucketList [data-e="aurora"]'); page.wait_for_selector("#sheet.show form", timeout=3000); page.wait_for_timeout(400)
     check(page.input_value('#sheetBody input[name="t"]') == "See the northern lights", "%s: edit form starts with the wish" % scheme)
     page.fill('#sheetBody textarea[name="g"]', "Clear skies near a good wingfoil spot"); page.click('#sheetBody button[type=submit]'); page.wait_for_timeout(300)
-    check("near a good wingfoil spot" in page.inner_text("#bucketList") and "Changed" in page.inner_text("#bucketList"), "%s: edited wish shows at once" % scheme)
+    check("near a good wingfoil spot" in page.locator("#bucketList").text_content() and "Changed" in page.locator("#bucketList").text_content(), "%s: edited wish shows at once" % scheme)
 
     # Watching
     check(page.locator("#watching .watch-box").count() == 4 and "Test Bank" in page.inner_text("#watch-bonuses") and "Holiday-rental registration rule" in page.inner_text("#watch-holiday") and "Important" in page.inner_text("#watch-holiday"), "%s: Watching shows the monitors and their items" % scheme)
@@ -942,10 +947,11 @@ def notes_suite(browser, site, local):
     check(m.notes and unseal(m.notes[0]["body"]).strip() == "Title: Add interest: Ólafur Arnalds concerts\n\nPlease add to Radar: Ólafur Arnalds concerts",
           "notes: the sealed note opens to the full text")
     # bucket wish
+    page.click("#tuneYou"); page.wait_for_selector("#sheet.show .tune-slot", timeout=3000); page.wait_for_timeout(350)
     page.click("#bucketBtn"); page.wait_for_selector("#sheet.show input"); page.wait_for_timeout(400)
     page.fill('#sheetBody input[name="t"]', "Walk the Kumano Kodo"); page.click('#sheetBody button[type=submit]'); page.wait_for_timeout(500)
     check(len(m.notes) == 2 and m.notes[1]["label"] == "radar-bucket", "notes: bucket wish posts radar-bucket")
-    check("Walk the Kumano Kodo" in page.inner_text("#bucketList"), "notes: sent wish shows in the bucket list")
+    check("Walk the Kumano Kodo" in page.locator("#bucketList").text_content(), "notes: sent wish shows in the bucket list")
     # feedback
     tab(page, "discover"); page.click('#panes [data-p="read"]'); page.locator("#feed [data-a=down]").first.click(); page.wait_for_timeout(200)
     tab(page, "saved"); page.click("#fbSend2"); page.wait_for_timeout(500)

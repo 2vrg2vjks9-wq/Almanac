@@ -8,7 +8,7 @@ import { openSheet, onSheetLeave } from "./ui.js";
 
 const TUNES = {
   tuneWork: ["tuneWorkBox", "Tune the work search", "What the Tuesday and Friday work search looks for, and the companies it checks."],
-  tuneYou: ["tuneYouBox", "Tune your searches", "Your second-hand searches and the houses Radar watches for you."],
+  tuneYou: ["tuneYouBox", "Tune your searches", "Your bucket-list wishes, the artists you follow, your second-hand searches and the houses Radar watches for you."],
 };
 
 function open(btnId) {
