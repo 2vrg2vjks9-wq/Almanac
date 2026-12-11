@@ -510,6 +510,14 @@ def tabs_suite(browser, site, scheme):
         el.scroll_into_view_if_needed(); page.wait_for_timeout(1400)
     check(page.locator('.tab[data-v="work"] .count').count() == 0, "%s: seen new things clear the Work number" % scheme)
     check(not page.is_visible("#newJump"), "%s: the pill goes once everything is seen" % scheme)
+    # a new row you can't get to (in the hidden Tune box or a hidden block) must not light up a tab
+    page.evaluate("""() => { const t = new Date().toISOString().slice(0, 10);
+      const a = document.createElement('article'); a.dataset.fresh = 'f:ghost-1'; a.dataset.found = t; a.dataset.fk = 'idea';
+      document.querySelector('#tuneWorkBox').appendChild(a);
+      const h = document.createElement('div'); h.hidden = true; const b = a.cloneNode(); b.dataset.fresh = 'f:ghost-2'; h.appendChild(b);
+      document.querySelector('#v-work').appendChild(h); }""")
+    page.wait_for_timeout(500)
+    check(page.locator('.tab[data-v="work"] .count').count() == 0 and not page.is_visible("#newJump"), "%s: hidden rows don't count as new" % scheme)
     check(page.locator("#v-work .fresh:visible").count() >= 1, "%s: New labels stay while you're still on the tab" % scheme)
     page.evaluate("import('./js/fresh.js').then((m) => m.flushSeen(true))"); page.wait_for_timeout(5000)
     seen_notes = [unseal(n["body"]) for n in m.notes if n.get("label") == "radar-track" and '"seen"' in unseal(n["body"])]

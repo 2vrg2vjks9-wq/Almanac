@@ -462,4 +462,6 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   edge inside sheets), and a floating "N new ↓" pill (`#newJump`, fresh.js `pill`/`jump`) sits just above the tab bar on
   Discover, Wind, Work and You while that tab has unseen new things (same count as the tab number, duplicates counted
   once). Each tap scrolls to the next unseen one (switching the Discover pane if needed) and flashes it; it hides behind
-  sheets and while an Undo notice shows, and goes once everything is seen.
+  sheets and while an Undo notice shows, and goes once everything is seen. Tab numbers, You's dots, Today's line and
+  the pill all count the same way (`unseenIn`/`newRowsIn` with `reachable`): one per thing, never rows in the hidden
+  Tune boxes or under a hidden block (a hidden Discover pane still counts).

@@ -92,12 +92,21 @@ function scan() {
   paint();
 }
 
+// Only rows you can actually get to count (11 Dec: You showed a number with nothing new to find): not the settings
+// kept in the hidden Tune boxes, nor anything under a hidden block, except a Discover pane (the pill switches to it).
+function reachable(el) {
+  if (el.closest("#tuneWorkBox, #tuneYouBox")) return false;
+  for (let h = el.closest("[hidden]"); h; h = h.parentElement && h.parentElement.closest("[hidden]")) {
+    if (!h.classList.contains("pane")) return false;
+  }
+  return true;
+}
 function unseenIn(sel) {
-  const keys = new Set();
+  const keys = new Map(); // one per thing, however many lists show it
   document.querySelectorAll(sel).forEach((root) => root.querySelectorAll("[data-fresh]").forEach((el) => {
-    if (isNew(el.dataset.fresh, el.dataset.found)) keys.add(el.dataset.fresh + "|" + (el.dataset.fk || ""));
+    if (!keys.has(el.dataset.fresh) && isNew(el.dataset.fresh, el.dataset.found) && reachable(el)) keys.set(el.dataset.fresh, el.dataset.fresh + "|" + (el.dataset.fk || ""));
   }));
-  return keys;
+  return new Set(keys.values());
 }
 
 function badge(tab, n, label) {
@@ -118,7 +127,7 @@ function newRowsIn(tab) {
   const best = new Map();
   document.querySelectorAll("#v-" + tab + " [data-fresh]").forEach((el) => {
     const k = el.dataset.fresh;
-    if (!isNew(k, el.dataset.found) || el.closest("#tuneWorkBox, #tuneYouBox")) return;
+    if (!isNew(k, el.dataset.found) || !reachable(el)) return;
     const cur = best.get(k);
     if (!cur || (!cur.offsetParent && el.offsetParent)) best.set(k, el); // the copy you can see wins
   });
