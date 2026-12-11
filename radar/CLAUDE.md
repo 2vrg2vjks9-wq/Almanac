@@ -458,3 +458,8 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   small tinted pill (`.state`), flags are tinted pills without borders; feed rows put the place in the label line
   (`.m-where`) and use less padding; the work tracker is one segmented control; filter chips are 38 px with a 44 px tap
   area; ad tags sit on one line after the seller. Keep new labels in this `.state` style.
+- **Finding what's new on a tab** (11 Dec): rows whose New label shows get `is-new` (a soft marine band with a marine
+  edge inside sheets), and a floating "N new ↓" pill (`#newJump`, fresh.js `pill`/`jump`) sits just above the tab bar on
+  Discover, Wind, Work and You while that tab has unseen new things (same count as the tab number, duplicates counted
+  once). Each tap scrolls to the next unseen one (switching the Discover pane if needed) and flashes it; it hides behind
+  sheets and while an Undo notice shows, and goes once everything is seen.

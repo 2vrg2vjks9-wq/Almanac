@@ -21,6 +21,7 @@ The Cloudflare site is simulated with the host name radar.localhost (Chromium ma
 127.0.0.1 and treats it as a secure context), so the app takes its /api/note path; 127.0.0.1
 stands in for github.io. Needs Playwright for Python.
 Exits non-zero when something fails."""
+import re
 import base64, datetime, functools, glob, hashlib, hmac, http.server, json, math, os, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 
 from playwright.sync_api import sync_playwright
@@ -497,12 +498,18 @@ def tabs_suite(browser, site, scheme):
     tab(page, "work")
     check(page.is_visible("#workNew") and page.locator("#workNewList .item").count() >= 1, "%s: New leads section at the top of Work" % scheme)
     check(page.locator("#workNewList .item .fresh").count() >= 1, "%s: new leads carry a New label" % scheme)
+    check(page.is_visible("#newJump") and re.match(r"\d+ new", page.inner_text("#newJump")), "%s: a pill says how many new things this tab has" % scheme)
+    check(page.locator("#v-work .is-new").count() >= 1, "%s: new rows are highlighted" % scheme)
+    page.click("#newJump"); page.wait_for_timeout(200)
+    check(page.locator("#v-work .flash").count() == 1, "%s: the pill jumps to a new row" % scheme)
+    shot(page, "newjump-%s.png" % scheme)
     # each new thing counts as seen after about a second on screen; then the Work number goes
     for i in range(page.locator("#v-work [data-fresh] .fresh:not(.seen)").count()):
         el = page.locator("#v-work [data-fresh]:visible:has(.fresh:not(.seen))").first
         if not el.count(): break
         el.scroll_into_view_if_needed(); page.wait_for_timeout(1400)
     check(page.locator('.tab[data-v="work"] .count').count() == 0, "%s: seen new things clear the Work number" % scheme)
+    check(not page.is_visible("#newJump"), "%s: the pill goes once everything is seen" % scheme)
     check(page.locator("#v-work .fresh:visible").count() >= 1, "%s: New labels stay while you're still on the tab" % scheme)
     page.evaluate("import('./js/fresh.js').then((m) => m.flushSeen(true))"); page.wait_for_timeout(5000)
     seen_notes = [unseal(n["body"]) for n in m.notes if n.get("label") == "radar-track" and '"seen"' in unseal(n["body"])]

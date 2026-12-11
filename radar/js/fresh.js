@@ -7,7 +7,7 @@
 // live in radar-seen {key: day}; the first time, only things found in the last 2 days count as new.
 import { $, html, put } from "./util.js";
 import { get, set } from "./store.js";
-import { showTab, currentTab } from "./ui.js";
+import { showTab, currentTab, showPane } from "./ui.js";
 import { track } from "./notes.js";
 
 const SEEN = "radar-seen", START = "radar-seen-start", DAYS = 7;
@@ -79,6 +79,7 @@ const io = "IntersectionObserver" in window ? new IntersectionObserver((entries)
 function scan() {
   document.querySelectorAll("[data-fresh]").forEach((el) => {
     const on = isNew(el.dataset.fresh, el.dataset.found), show = on || keep.has(el.dataset.fresh);
+    if (el.classList.contains("is-new") !== show) el.classList.toggle("is-new", show);
     let l = el.querySelector(":scope .fresh");
     if (show && !l) {
       l = document.createElement("span"); l.className = "state new fresh"; l.textContent = "New";
@@ -110,6 +111,47 @@ function badge(tab, n, label) {
   if (t.getAttribute("aria-label") !== al) t.setAttribute("aria-label", al);
 }
 
+// --- Finding what's new on a tab (the owner's wish of 11 Dec: the number showed, the new things were hard to find) --
+// New rows get a soft marine band (`is-new`, while their label shows), and a floating "N new ↓" pill at the top
+// jumps to the next unseen one (switching the Discover pane when it's in another one), then the one after.
+function newRowsIn(tab) {
+  const best = new Map();
+  document.querySelectorAll("#v-" + tab + " [data-fresh]").forEach((el) => {
+    const k = el.dataset.fresh;
+    if (!isNew(k, el.dataset.found) || el.closest("#tuneWorkBox, #tuneYouBox")) return;
+    const cur = best.get(k);
+    if (!cur || (!cur.offsetParent && el.offsetParent)) best.set(k, el); // the copy you can see wins
+  });
+  return [...best.values()].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+}
+function jump() {
+  const rows = newRowsIn(currentTab());
+  if (!rows.length) return;
+  const vis = (el) => !!el.offsetParent, mid = window.innerHeight / 2;
+  let el = rows.find((r) => vis(r) && r.getBoundingClientRect().top > mid + 4) || rows.find(vis) || rows[0];
+  if (!vis(el)) { const pane = el.closest(".pane"); if (pane) showPane(pane.id.replace("pane-", ""), true); }
+  setTimeout(() => {
+    if (!vis(el)) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1700);
+  }, 30);
+}
+function pill() {
+  const tab = currentTab(), n = TABS.includes(tab) && !document.body.classList.contains("locked") ? newRowsIn(tab).length : 0;
+  let b = $("newJump");
+  if (!b) {
+    if (!n) return;
+    b = document.createElement("button");
+    b.id = "newJump"; b.className = "new-jump"; b.type = "button";
+    b.onclick = jump;
+    document.body.appendChild(b);
+  }
+  if (b.hidden !== !n) b.hidden = !n;
+  const txt = n + " new ↓";
+  if (n && b.textContent !== txt) { b.textContent = txt; b.setAttribute("aria-label", n + " new on this tab. Jump to the next one."); }
+}
+
 let painting = false;
 export function paint() {
   if (painting) return;
@@ -121,6 +163,7 @@ export function paint() {
     if (b) b.classList.toggle("has-new", unseenIn(JUMP[id]).size > 0);
   });
   brief();
+  pill();
   painting = false;
 }
 
@@ -153,13 +196,14 @@ export function initFresh() {
   // once: everything already seen on this phone before the tasks learned about it
   if (!get("radar-seen-synced", false)) { const k = Object.keys(seen); if (k.length) { set(OUT, k.slice(-500)); flushSeen(true); } set("radar-seen-synced", true); }
   // rescan only when lists change, not for this module's own labels, tab numbers or Today line (that looped)
-  const own = (n) => n.nodeType !== 1 || n.classList.contains("fresh") || n.classList.contains("count") || (n.closest && n.closest(".tabs, #freshLine"));
+  const own = (n) => n.nodeType !== 1 || n.classList.contains("fresh") || n.classList.contains("count") || n.id === "newJump" || (n.closest && n.closest(".tabs, #freshLine, #newJump"));
   const mo = new MutationObserver((list) => {
-    if (list.every((r) => (r.target.closest && r.target.closest(".tabs, #freshLine")) || ([...r.addedNodes].every(own) && [...r.removedNodes].every(own)))) return;
+    if (list.every((r) => (r.target.closest && r.target.closest(".tabs, #freshLine, #newJump")) || ([...r.addedNodes].every(own) && [...r.removedNodes].every(own)))) return;
     clearTimeout(scanT); scanT = setTimeout(scan, 120);
   });
   mo.observe(document.body, { childList: true, subtree: true });
   window.addEventListener("radar-tab", () => { keep.clear(); setTimeout(scan, 50); }); // leaving a tab clears its labels
+  new MutationObserver(() => pill()).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // hide behind sheets
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSeen(false); });
   // opening a row (its title, link or Open details) counts as seen too
   document.addEventListener("click", (e) => {
