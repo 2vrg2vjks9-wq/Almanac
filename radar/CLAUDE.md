@@ -442,5 +442,11 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
 - **Weather** (`js/weather.js`, radar-wx, 3 h): Open-Meteo daily rain, chance of rain and high for Den Haag or the trip
   place. Go adds `wxScore` (wet: outdoor −25, indoor +10; dry: outdoor +12; by `outdoor` true/false or cat), shows
   "Rain likely" on outdoor ideas that day and a weather line (`#goWx`) for 4 days. Nothing is hidden.
+- **Freep** (11 Dec, the owner's wish): the work task's `prepare` reads four freep.nl category pages itself (policy,
+  finance, environment, spatial planning; free, no Claude), keeps open assignments whose title slug matches
+  `FREEP_WORDS` (climate, water, sustainability, finance, innovation and the like) and that weren't offered before
+  (`interests.freepSeen`, 60 days; feed urls count too), at most 10, in `.plain/freep.json`; `FREEP_RULES` then tells
+  Claude to open just those and add the fitting ones as freelance items (region nl, hours and max rate in `cost`).
+  Freep isn't kept in `freelance.sources`. Test: `radar/tools/test_freep.py`.
 - **Share** (`js/share.js`): a Share button in the item and Go detail sheets (not work leads) opens the phone's share
   sheet with title, date, place and link; without one it opens a WhatsApp share link. Radar sends nothing itself.

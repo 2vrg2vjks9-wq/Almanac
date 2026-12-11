@@ -616,6 +616,77 @@ def wing_check(it, gear):
     return bool(new), new[:WING_ADS], "new ads" if new else "nothing new"
 
 
+# --- Freep (the owner's wish of 11 Dec: public-sector interim assignments from freep.nl) --------------------------
+# Freep has no feed, API or usable search URL, so the work task's prepare step reads four category pages itself (free,
+# no Claude): it takes the open assignments (links before the "recently filled" heading), keeps those whose title slug
+# matches FREEP_WORDS and that weren't offered before, and writes them to radar/.plain/freep.json. Claude only opens
+# those few pages (no web searches). Slugs already offered are kept encrypted in interests.freepSeen {slug: day, 60 days}.
+FREEP = "https://www.freep.nl"
+FREEP_PAGES = ["beleid-en-adviesdiensten", "financieel-economisch", "omgevingsdiensten", "ruimtelijke-ontwikkeling"]
+FREEP_WORDS = re.compile(r"klimaat|duurza|energie|warmte|water|adapta|circula|natuur|biodivers|groen|transitie|"
+                         r"financ|fonds|subsid|invest|innovat|econo|impact|startup|ondernem", re.I)
+FREEP_MAX = 10
+FREEP_LINK = re.compile(r'href="(?:https?://(?:www\.)?freep\.nl)?/opdracht/([a-z0-9][a-z0-9-]{2,150})/?"', re.I)
+FREEP_FILLED = re.compile(r"vervuld", re.I)
+
+
+def freep_open(text):
+    """Slugs of the open assignments on one Freep category page, in page order."""
+    m = FREEP_FILLED.search(text)
+    text = text[:m.start()] if m else text
+    out = []
+    for s in FREEP_LINK.findall(text):
+        s = s.lower()
+        if s not in out:
+            out.append(s)
+    return out
+
+
+def freep_scan(it, feed, fetch=None):
+    """New matching Freep assignments [{url, title, page}]; updates it["freepSeen"]. Prints counts only."""
+    def get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "nl,en;q=0.8"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.read(3_000_000).decode("utf-8", "ignore")
+    fetch = fetch or get
+    today = datetime.date.today().isoformat()
+    cut = (datetime.date.today() - datetime.timedelta(days=60)).isoformat()
+    seen = {k: v for k, v in (it.get("freepSeen") or {}).items() if isinstance(v, str) and v >= cut}
+    have = set(seen)
+    for x in (feed or {}).get("items") or []:
+        m = FREEP_LINK.search('href="%s"' % (x.get("url") or "")) if isinstance(x, dict) else None
+        if m:
+            have.add(m.group(1).lower())
+    new, read = [], 0
+    for page in FREEP_PAGES:
+        try:
+            slugs = freep_open(fetch("%s/opdrachten/%s" % (FREEP, page)))
+        except Exception:
+            continue
+        if slugs:
+            read += 1
+        for s in slugs:
+            if s in have or not FREEP_WORDS.search(s):
+                continue
+            have.add(s)
+            new.append({"url": "%s/opdracht/%s" % (FREEP, s), "title": re.sub(r"-\d+$", "", s).replace("-", " "), "page": page})
+    new = new[:FREEP_MAX]
+    for n in new:
+        seen[n["url"].rsplit("/", 1)[1]] = today
+    it["freepSeen"] = dict(sorted(seen.items(), key=lambda kv: kv[1])[-800:])
+    say("freep pre-scan: %d page(s) read, %d new match(es)" % (read, len(new)))
+    return new
+
+
+FREEP_RULES = """Freep (freep.nl, interim assignments in the Dutch public sector): radar/.plain/freep.json lists new
+assignments whose titles matched the owner's fields, found by a free pre-scan of Freep's category pages. Open each url
+with WebFetch (no web searches needed). Add the ones that are still open and fit the profile (fit 3 or more) as kind
+"freelance", sub "freelance", region "nl", org = the organisation on the page, the hours per week and maximum rate in
+`cost` (e.g. "32 h/week, max €110/h"), `end` and `deadline` = the date to respond by when the page gives one, and a `why`
+that names the match. Skip the rest without comment. Don't add freep.nl to interests.freelance.sources: the pre-scan
+covers it."""
+
+
 # --- Dead links (the owner's wish of 10 Dec: no more links to pages that are gone) -------------------------------
 # `links` runs before every task run (radar-tasks.yml), at most once every LINK_EVERY hours, with no Claude and no
 # cost. It opens each link in feed, things, gear and watching that wasn't checked in the last LINK_RECHECK days and
@@ -839,6 +910,17 @@ def prepare(name):
         prompt += "\n\n" + FARES
     if name in ("finds", "wing"):
         prompt += "\n\n" + AD_FEEDBACK
+    if name == "work" and run:
+        it, feed, _, _ = plain_data()
+        try:
+            fp = freep_scan(it, feed)
+        except Exception:
+            fp = []
+            say("freep pre-scan: failed")
+        json.dump(it, open(os.path.join(PLAIN, "interests.json"), "w"), ensure_ascii=False, indent=1)
+        if fp:
+            json.dump(fp, open(os.path.join(PLAIN, "freep.json"), "w"), indent=1, ensure_ascii=False)
+            prompt += "\n\n" + FREEP_RULES
     if name in QUOTA:
         prompt += "\n\n" + QUOTA[name]
     prompt += "\n\n" + PUSH_RULE
