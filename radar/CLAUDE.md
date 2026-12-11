@@ -328,7 +328,8 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   too: with no `settings.work.startups` the app shows the switch on with every choice and the task uses them all.
 - **New finds** (`js/fresh.js`): rows carry `data-fresh` (f:<feed id>, do:<idea id>, ad:<id>, w:<id>), `data-found` and
   `data-fk` (lead, idea, concert, read, bucket, ad, watch, policy). Found in the last 7 days and not in `radar-seen` = a
-  "New" label; a row 60% on screen for a second is seen (label fades, gone next draw). Tab numbers count unseen new
+  "New" label; a row 60% on screen for a second is seen (counts, brief and pushes follow at once), but its label stays
+  until you leave that tab (`keep` in fresh.js, cleared on `radar-tab`; the owner's wish of 11 Dec). Tab numbers count unseen new
   things per tab (Today excluded), You's jump buttons get a dot, and Today shows "N new: …" links (`#freshLine`). First
   run: only the last 2 days count (`radar-seen-start`). Replaced the date-only "New" states and the old tab counters
   (`paintWorkCount` and do.js `paintCount` call `paint()`); Work's New leads section still uses `radar-work-seen`.
@@ -413,7 +414,8 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   repair, food, land, creative, outdoor) and `length` (day | weekend | week); pane filters by length and kind, rows are
   normal feed rows with a length label. Read & listen leaves courses out; For you includes them. Formats: day courses
   in the Randstad, weekends in NL/BE/DE, week immersions abroad, Japan while focus is there. Sources in
-  `interests.courses.sources`. Food courses are checked against the diet rules in interests.
+  `interests.courses.sources`. Food courses are checked against the diet rules in interests. No beginner courses for
+  sports the owner already does (11 Dec): wingfoil and windsurf only as intermediate/advanced clinics and camps.
 - **Dead links** (10 Dec, the owner's wish): `task.py links` runs before every task run (radar-tasks.yml step "Check
   links", at most once every 20 hours, no Claude, no cost). It opens links in feed, things, gear and watching not
   checked in 3 days (max 260 a run) and removes items whose page is gone: 404/410 or a removed-ad page at once; softer

@@ -2,7 +2,8 @@
 // Lists tag their rows with data-fresh="<key>" data-found="<YYYY-MM-DD>" data-fk="<kind>" (feed items f:, Go ideas do:,
 // ads ad:, watched items w:). This module adds the "New" label, counts unseen new things per tab (Today excluded: it
 // repeats other tabs), puts dots on You's jump buttons, and writes the line in Today's brief. A row counts as seen
-// after it has been at least 60% on screen for a second: the label fades, and it's gone from the next draw. Seen keys
+// after it has been at least 60% on screen for a second (counts and pushes follow at once), but its "New" label stays
+// until you leave that tab (the owner's wish of 11 Dec: it went too fast to notice). Seen keys
 // live in radar-seen {key: day}; the first time, only things found in the last 2 days count as new.
 import { $, html, put } from "./util.js";
 import { get, set } from "./store.js";
@@ -45,6 +46,7 @@ export function flushSeen(force) {
   set(OUT, []); set(OUT_AT, Date.now());
 }
 let saveT = 0;
+const keep = new Set(); // seen during this visit to the tab: the label stays until you leave it
 // also called when you open something (detail sheet, an ad, a link)
 export function markSeen(key) {
   if (!key) return;
@@ -57,7 +59,8 @@ export function markSeen(key) {
     Object.keys(seen).forEach((k) => { if (seen[k] < cut) delete seen[k]; });
     set(SEEN, seen);
   }, 400);
-  document.querySelectorAll('[data-fresh="' + CSS.escape(key) + '"] .fresh').forEach((l) => l.classList.add("gone"));
+  keep.add(key);
+  document.querySelectorAll('[data-fresh="' + CSS.escape(key) + '"] .fresh').forEach((l) => l.classList.add("seen")); // no visual change
   paint();
   window.dispatchEvent(new CustomEvent("radar-seen", { detail: key })); // New leads and Today's brief follow
 }
@@ -75,14 +78,15 @@ const io = "IntersectionObserver" in window ? new IntersectionObserver((entries)
 // label new rows and watch them; called after lists draw (a MutationObserver batches it)
 function scan() {
   document.querySelectorAll("[data-fresh]").forEach((el) => {
-    const on = isNew(el.dataset.fresh, el.dataset.found);
+    const on = isNew(el.dataset.fresh, el.dataset.found), show = on || keep.has(el.dataset.fresh);
     let l = el.querySelector(":scope .fresh");
-    if (on && !l) {
+    if (show && !l) {
       l = document.createElement("span"); l.className = "state new fresh"; l.textContent = "New";
       const host = el.querySelector(".meta, .ad-top") || el;
+      if (!on) l.classList.add("seen");
       host.insertBefore(l, host.firstChild);
-      if (io) io.observe(el);
-    } else if (!on && l && !l.classList.contains("gone")) l.remove();
+      if (io && on) io.observe(el);
+    } else if (!show && l) l.remove();
   });
   paint();
 }
@@ -155,7 +159,7 @@ export function initFresh() {
     clearTimeout(scanT); scanT = setTimeout(scan, 120);
   });
   mo.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener("radar-tab", () => setTimeout(scan, 50));
+  window.addEventListener("radar-tab", () => { keep.clear(); setTimeout(scan, 50); }); // leaving a tab clears its labels
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSeen(false); });
   // opening a row (its title, link or Open details) counts as seen too
   document.addEventListener("click", (e) => {

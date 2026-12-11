@@ -80,7 +80,11 @@ in Japan while focus points there (region "jp"). Be creative and varied: mix the
 list around 15 to 30 live courses spread over the kinds and lengths, and give fit 5 only to courses that clearly match
 the profile.
 
-1. Remove courses that have passed or are fully booked. Never re-add a course in interests.reviewed that was answered
+Skill level: for sports and skills the owner already does (see interests: the sports, wind section, hobbies), never
+list beginner or intro courses; only intermediate and advanced coaching (for wingfoil and windsurf: downwinders, foil
+pumping, jumps and tricks, strapless or race clinics, coaching camps). Beginner courses are fine for things that are
+new to the owner.
+1. Remove courses that have passed or are fully booked, and beginner courses for sports the owner already does. Never re-add a course in interests.reviewed that was answered
    no or hidden.
 2. Open the course pages saved in `interests.courses.sources` ([{name, url, cat}]) with WebFetch first (schools,
    retreat centres, workshop platforms, makerspaces); then use your searches for kinds and formats that are thin in

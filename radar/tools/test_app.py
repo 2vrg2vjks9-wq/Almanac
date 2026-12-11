@@ -498,11 +498,12 @@ def tabs_suite(browser, site, scheme):
     check(page.is_visible("#workNew") and page.locator("#workNewList .item").count() >= 1, "%s: New leads section at the top of Work" % scheme)
     check(page.locator("#workNewList .item .fresh").count() >= 1, "%s: new leads carry a New label" % scheme)
     # each new thing counts as seen after about a second on screen; then the Work number goes
-    for i in range(page.locator("#v-work [data-fresh] .fresh:not(.gone)").count()):
-        el = page.locator("#v-work [data-fresh]:visible:has(.fresh:not(.gone))").first
+    for i in range(page.locator("#v-work [data-fresh] .fresh:not(.seen)").count()):
+        el = page.locator("#v-work [data-fresh]:visible:has(.fresh:not(.seen))").first
         if not el.count(): break
         el.scroll_into_view_if_needed(); page.wait_for_timeout(1400)
     check(page.locator('.tab[data-v="work"] .count').count() == 0, "%s: seen new things clear the Work number" % scheme)
+    check(page.locator("#v-work .fresh:visible").count() >= 1, "%s: New labels stay while you're still on the tab" % scheme)
     page.evaluate("import('./js/fresh.js').then((m) => m.flushSeen(true))"); page.wait_for_timeout(5000)
     seen_notes = [unseal(n["body"]) for n in m.notes if n.get("label") == "radar-track" and '"seen"' in unseal(n["body"])]
     check(seen_notes and "f:test-freelance-soon" in seen_notes[-1], "%s: what you've seen goes sealed to Radar's tasks" % scheme)
@@ -1110,11 +1111,11 @@ def do_suite(browser, site, scheme):
     for pn in page.locator("#panes [data-p]").all():
         pn.click(); page.wait_for_timeout(200)
         for _ in range(6):
-            el = page.locator("#v-discover [data-fresh]:visible:has(.fresh:not(.gone))").first
+            el = page.locator("#v-discover [data-fresh]:visible:has(.fresh:not(.seen))").first
             if not el.count(): break
             el.scroll_into_view_if_needed(); page.wait_for_timeout(1400)
     page.click('#panes [data-p="go"]'); page.wait_for_timeout(200)
-    check(dn() < n0 and page.locator("#v-discover .fresh.gone").count() >= 1, "%s: the Discover number drops as new things are seen (%d to %d)" % (scheme, n0, dn()))
+    check(dn() < n0 and page.locator("#v-discover .fresh.seen:visible").count() >= 1, "%s: the Discover number drops as new things are seen (%d to %d)" % (scheme, n0, dn()))
     check("new:" in page.evaluate("document.getElementById('freshLine').innerText") or page.locator("#freshLine").get_attribute("hidden") is not None, "%s: Today's line lists new things" % scheme)
     all_text = page.inner_text("#pane-go")
     check("Big dance festival" not in all_text, "%s: far idea with a low fit stays out (Hague first)" % scheme)
