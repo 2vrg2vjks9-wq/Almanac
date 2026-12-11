@@ -49,6 +49,13 @@
     "ok": true
    }
   ],
+  "daily": [
+   {
+    "added": 5,
+    "at": "2026-12-11",
+    "ok": true
+   }
+  ],
   "finds": [
    {
     "added": 0,
@@ -64,7 +71,7 @@
    }
   ]
  },
- "spent": 1.188,
+ "spent": 1.301,
  "tasks": {
   "bucket": {
    "at": "2026-12-10T00:13:01Z",
@@ -83,9 +90,10 @@
    "result": "ok"
   },
   "daily": {
-   "at": "2026-12-10T06:51:12Z",
-   "cost": 0.0,
-   "result": "failed"
+   "added": 5,
+   "at": "2026-12-11T22:25:42Z",
+   "cost": 0.113,
+   "result": "ok"
   },
   "finds": {
    "added": 0,
@@ -115,5 +123,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-11T04:25:00Z"
+ "updated": "2026-12-11T22:25:42Z"
 }
