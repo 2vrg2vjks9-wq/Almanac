@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,0..100;1,9..144,400,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <!-- Bump on every change. Older copies of the app compare this line with the live page and reload. -->
-<script>var APP_VERSION="2026-12-11c";</script>
+<script>var APP_VERSION="2026-12-11d";</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -47,17 +47,18 @@
     </header>
     <p class="fresh" id="fresh" role="status" aria-live="polite"></p>
 
+    <div class="brief-card" id="brief" aria-live="polite"></div>
+    <p class="fresh-line" id="freshLine" hidden></p>
+
+    <h2 id="weekHead" hidden>This week</h2>
+    <div class="sheet brief" id="week" hidden></div>
+
     <div class="hero">
       <p class="lead" id="lead">Reading the wind…</p>
       <p class="lead-sub" id="leadSub">&nbsp;</p>
       <div class="sheet wind-mini" id="todayWind" role="button" tabindex="0" aria-label="Wind at your spots. Opens the Wind tab."></div>
     </div>
 
-    <div class="brief-card" id="brief" aria-live="polite"></div>
-    <p class="fresh-line" id="freshLine" hidden></p>
-
-    <h2 id="weekHead" hidden>This week</h2>
-    <div class="sheet brief" id="week" hidden></div>
 
     <div id="weekend" hidden></div>
 

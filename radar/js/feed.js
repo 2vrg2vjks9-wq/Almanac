@@ -148,9 +148,8 @@ export const freshKind = (it) => (isWork(it) ? "lead" : it.kind === "concert" ? 
 function itemHTML(it, big) {
   const place = placeOf(it), url = safeUrl(it.url);
   return html`<article class="item${big ? " big" : ""}" data-id="${it.id}" data-fresh="f:${it.id}" data-found="${it.found || ""}" data-fk="${freshKind(it)}"${calable(it) ? html` data-cal="1"` : ""}>
-    <div class="meta">${metaLine(it)}</div>
-    <h3><button class="open" type="button" aria-haspopup="dialog">${it.title}</button></h3>
-    ${place ? html`<div class="where">${place}</div>` : ""}${dueHTML(it)}
+    <div class="meta">${metaLine(it)}${place ? html`<span class="m-where">${place}</span>` : ""}</div>
+    <h3><button class="open" type="button" aria-haspopup="dialog">${it.title}</button></h3>${dueHTML(it)}
     ${it.summary ? html`<p class="clip">${it.summary}</p>` : ""}${flagsHTML(it)}${coFlag(it)}
     <div class="acts">${url ? html`<a class="go" href="${url}" target="_blank" rel="noopener">Open details</a>` : html`<span class="go"></span>`}${isWork(it) ? trackButtons(it) : reactButtons(it, false)}</div>
   </article>`;

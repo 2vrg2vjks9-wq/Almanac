@@ -452,3 +452,9 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   Freep isn't kept in `freelance.sources`. Test: `radar/tools/test_freep.py`.
 - **Share** (`js/share.js`): a Share button in the item and Go detail sheets (not work leads) opens the phone's share
   sheet with title, date, place and link; without one it opens a WhatsApp share link. Radar sends nothing itself.
+- **Design pass** (11 Dec, the owner: prettier and calmer, keep every piece of information): Today puts the brief, the
+  "N new" line and This week above the wind (all spots still shown); page titles 34 px with a hairline; how-to text
+  (`.sub`, `.hint`) is small grey sans; every state (New, Ends soon, Good time, Match, Check fit, Good deal, …) is one
+  small tinted pill (`.state`), flags are tinted pills without borders; feed rows put the place in the label line
+  (`.m-where`) and use less padding; the work tracker is one segmented control; filter chips are 38 px with a 44 px tap
+  area; ad tags sit on one line after the seller. Keep new labels in this `.state` style.
