@@ -33,6 +33,13 @@ in commit messages, issue comments or Actions logs.
 - Rotating the passphrase: `RADAR_KEY=<old> node radar/tools/vault.mjs init` prints a new one and re-encrypts;
   then update every place that holds it, including `RADAR_AUTH` in Cloudflare.
 
+## Check it as the owner would
+
+Besides the tests, follow "Look at it as the owner would" in the repo's CLAUDE.md. In Radar the tests also run an
+**audit on every tab switch** (`audit()` in test_app.py): each tab's number must equal what the "N new" pill can find
+(`newCount` in fresh.js) and the open tab's pill must show that same number. Keep it passing; when you add a new kind
+of signal (a count, dot or badge), add it to the audit.
+
 ## How it works (keep this architecture)
 
 - **Hosting.** Cloudflare Pages serves `main` at https://almanac-dgf.pages.dev/radar/ (public static files: the code is

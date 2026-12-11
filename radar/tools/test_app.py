@@ -380,8 +380,44 @@ def real_errors(errors):
     return [e for e in errors if "net::ERR" not in e and "Failed to load resource" not in e]
 
 
+AUDIT = {"runs": 0}
+
+
+def audit(page, where):
+    """Every 'new' signal must lead somewhere you can reach (the owner, 11 Dec: "pick up on things like this
+    yourself"): each tab's number equals what the pill can find, and on the open tab the pill shows that same number.
+    Runs on every tab switch in the tests; a mismatch fails the run with the place it happened."""
+    js = """async () => {
+      if (!document.querySelector('.tabs') || document.body.classList.contains('locked')) return null;
+      let m; try { m = await import('./js/fresh.js'); } catch (e) { return null; }
+      const out = {}, cur = m.freshTab();
+      for (const t of ['discover', 'wind', 'work', 'saved']) {
+        const c = document.querySelector('.tab[data-v="' + t + '"] .count');
+        out[t] = [c ? parseInt(c.textContent, 10) : 0, m.newCount(t)];
+      }
+      const p = document.getElementById('newJump');
+      out.pill = [cur, p && !p.hidden && p.getClientRects().length && getComputedStyle(p).opacity !== '0' ? parseInt(p.textContent, 10) : 0];
+      return out;
+    }"""
+    for attempt in range(4):  # counts settle about 120 ms after a list changes
+        r = page.evaluate(js)
+        if r is None:
+            return
+        bad = [t for t in ("discover", "wind", "work", "saved") if r[t][0] != min(r[t][1], 99)]
+        cur, pn = r["pill"]
+        sheet = page.evaluate("() => document.body.classList.contains('locked')")  # the pill steps aside for sheets
+        if cur in r and pn != (0 if sheet else r[cur][1]):
+            bad.append("pill on " + cur)
+        if not bad:
+            AUDIT["runs"] += 1
+            return
+        page.wait_for_timeout(200)
+    check(False, "%s: new-thing counts disagree (%s): %s" % (where, ", ".join(bad), r))
+
+
 def tab(page, name):
     page.click('.tab[data-v="%s"]' % name); page.wait_for_timeout(150)
+    audit(page, "after opening " + name)
 
 
 def swipe(page, selector, dx):
@@ -1274,6 +1310,7 @@ def run():
     print("\nScreenshots in " + OUT)
     if failures:
         print("%d check(s) failed" % len(failures)); sys.exit(1)
+    check(AUDIT["runs"] >= 20, "the new-thing audit ran on tab switches (%d times)" % AUDIT["runs"])
     print("All checks passed")
 
 

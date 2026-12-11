@@ -14,6 +14,19 @@ The owner asked for this on all current and future apps. The repo is public and 
    - Offline service workers only cache same-site files and fonts.
 3. **Report it:** tell the owner what was checked and anything found, fixed or left as is.
 
+## Look at it as the owner would — required for every app, every change
+
+The owner asked (11 Dec) that Claude catches usability slips itself instead of waiting for him to notice them. Before
+shipping, open the screenshots (light and dark, 390 px and 320 px) and walk through the change as a user:
+- Every signal leads somewhere: a number, dot, "New" mark, badge or banner must point at something you can find on that
+  screen (or one tap away), must count the same thing everywhere it appears, and must clear when that thing is seen.
+- Nothing covers anything: floating pills, bars and toasts don't sit on buttons, headers or each other; check with a
+  sheet open and with the Undo bar showing.
+- Nothing is reachable only by accident: no new feature hidden behind settings, no item that can never be scrolled to.
+- Labels, tags and buttons line up and don't wrap awkwardly at 320 px; text reads clearly in dark mode.
+- When something new can go out of sync (counts, lists in two places, cached copies), add a test that compares them.
+Fix what you find in the same change and mention it in the report.
+
 ## Apps edited directly in the repo
 
 - Polder, Nakasendō and Fuerteventura have no artifact source: edit `<app>/index.html` directly, run the safety check, then commit and push.

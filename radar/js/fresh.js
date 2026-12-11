@@ -222,3 +222,5 @@ export function initFresh() {
   scan();
 }
 export const freshTab = currentTab; // for tests
+// for the tests' audit: what each tab's number should be, counted the way the pill finds them
+export const newCount = (tab) => newRowsIn(tab).length;
