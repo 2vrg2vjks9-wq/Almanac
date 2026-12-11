@@ -1,4 +1,7 @@
 {
+ "alerted": {
+  "key": "2026-12-11"
+ },
  "budget": 5.0,
  "links": {
   "at": "2026-12-10T06:51:01",
@@ -34,6 +37,15 @@
    ]
   }
  },
+ "quality": {
+  "finds": [
+   {
+    "added": 0,
+    "at": "2026-12-11",
+    "ok": false
+   }
+  ]
+ },
  "spent": 1.06,
  "tasks": {
   "bucket": {
@@ -57,7 +69,8 @@
    "result": "failed"
   },
   "finds": {
-   "at": "2026-12-10T10:46:56Z",
+   "added": 0,
+   "at": "2026-12-11T00:02:37Z",
    "cost": 0.0,
    "result": "failed"
   },
@@ -82,5 +95,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-10T23:26:50Z"
+ "updated": "2026-12-11T00:02:37Z"
 }
