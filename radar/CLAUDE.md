@@ -24,8 +24,8 @@ in commit messages, issue comments or Actions logs.
   close an issue, comment only "Done." — never repeat its content.
 - The phone keeps only the derived key (`radar-key`); "Lock Radar on this phone" in You removes it and the
   decrypted cache. The owner types the passphrase once per phone (there is no `/api/key` any more: it relied on a login).
-- **The passphrase also guards the server functions** (`functions/api/note.js`, `scout.js`), so the site needs no
-  Cloudflare Access login: the phone signs each request (`signed()` in `js/vault.js`: headers `X-Radar-Time` and
+- **The passphrase also guards the server functions** (`functions/api/note.js`, `scout.js`), so they don't depend on
+  the Cloudflare Access login (the owner keeps Access switched on as well, 12 Dec): the phone signs each request (`signed()` in `js/vault.js`: headers `X-Radar-Time` and
   `X-Radar-Sig` = HMAC-SHA256(proof key, time + "\n" + path + "\n" + body), proof key = HMAC-SHA256(vault key,
   "radar-auth-v1")). Cloudflare holds only the proof key as the secret `RADAR_AUTH` (print it with
   `node radar/tools/vault.mjs auth`); it can check requests but can't open the data. Unsigned, wrong, retargeted or
@@ -148,7 +148,7 @@ of signal (a count, dot or badge), add it to the audit.
   from interests (no position).
   What leaves the phone: coordinates to OpenStreetMap, Wikipedia and (Whole city or away) Nominatim, on tap; the
   city name and dates to Claude only when asked.
-- **Expired sign-in** (only while Cloudflare Access is still switched on in front of the site): an expired session turns the site's own requests into redirects to the
+- **Expired sign-in** (Cloudflare Access stays switched on in front of the site: the owner wants the gate kept): an expired session turns the site's own requests into redirects to the
   login page, so the app could silently stay on an old copy and notes would only queue. `checkVersion` (on open and on
   every return to the front), `/api/note` and `/api/scout` fetch with `redirect: "manual"`; an opaque redirect or a
   non-JSON 401/403 shows the **Sign in** bar (`#signin`, `signedOut()` in `js/notes.js`), which reloads through the login.
