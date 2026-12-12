@@ -90,6 +90,8 @@ img.pic{display:block;width:100%;height:100%;object-fit:cover;pointer-events:non
 .btn{min-height:52px;min-width:52px;padding:0 20px;border-radius:26px 23px 27px 24px / 24px 27px 23px 26px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:700}
 .btn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn.play svg{fill:currentColor;stroke:none}
+body.sounding .btn.play,body.sounding #sndT{box-shadow:0 0 0 4px color-mix(in srgb,var(--shu) 32%,transparent);color:var(--shu)}
+.sndrow{display:flex;align-items:center;gap:12px;margin:-6px 0 18px}.sndrow span{font-size:20px}
 .mic{width:84px;height:84px;border-radius:47% 53% 50% 50% / 52% 48% 53% 47%;background:var(--shu);color:var(--shu-ink);display:grid;place-items:center}
 .mic svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 .mic.on{animation:pulse 1.6s ease-in-out infinite}
@@ -166,6 +168,7 @@ dialog h2{margin:0 0 14px;font-size:25px;font-weight:600;letter-spacing:.06em}
 <dialog id="setD">
   <h2 data-en="Settings">せってい</h2>
   <div class="field"><label for="voiceS" data-en="Voice. “Many voices” changes voice and speed in the hearing drills, which trains your ear (high-variability training); phrases use メイ.">こえ</label><select id="voiceS"></select></div>
+  <div class="sndrow"><button class="btn play" id="sndT" data-en="Sound test: plays こんにちは. Long-press the mark next to it for the details."><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button><span id="sndR"></span></div>
   <div class="field"><label for="romaS" data-en="Rōmaji under new words, fading after three good reviews">ローマじ</label><select id="romaS"><option value="1">あり</option><option value="0">なし</option></select></div>
   <div class="field"><label for="passI" data-en="Conversation partner (Claude): type Radar's passphrase once. Only a signing key is kept on this phone; it can't open Radar's data.">はなしあいて（Claude）</label>
     <input id="passI" type="password" autocomplete="off" placeholder="Radar">
@@ -224,9 +227,33 @@ document.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-en
 const VOICE_NAMES = ["メイ", "タクミ", "メイ ②", "タクミ ②", "メイ ③"];
 const STAFF = 1;
 let clips = null;
-const clipsReady = fetch("snd/index.json").then((r) => r.json()).then((j) => { clips = j.clips || {}; }).catch(() => { clips = {}; });
+const VERSION = 7; // keep equal to CACHE in sw.js
+const snd = { last: "" }; // what happened to the last sound, shown by the sound test
+const loadClips = () => fetch("snd/index.json").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then((j) => { clips = j.clips || {}; preloadClips(); }).catch((e) => { clips = null; snd.last = "Sound list didn't load: " + e.message; });
+// Each clip is read into memory once and played from a blob: URL. Safari's audio player asks for byte ranges,
+// which a service worker answering from its offline copy can't give, so the player never goes through it.
+const blobs = {};
+let preloading = false;
+async function preloadClips() {
+  if (preloading || !clips) return; preloading = true;
+  const urls = Object.values(clips).flatMap(([k, vs]) => vs.map((v) => "snd/" + k + "-" + v + ".m4a"));
+  let i = 0;
+  const worker = async () => {
+    while (i < urls.length) {
+      const u = urls[i++];
+      if (blobs[u]) continue;
+      try { const r = await fetch(u); if (r.ok) blobs[u] = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "audio/mp4" })); } catch (e) { /* played from the network instead */ }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  preloading = false;
+}
+let clipsReady = loadClips();
 const player = new Audio();
 player.preload = "auto";
+player.addEventListener("playing", () => document.body.classList.add("sounding"));
+["pause", "ended", "error", "emptied"].forEach((ev) => player.addEventListener(ev, () => document.body.classList.remove("sounding")));
 let voices = [];
 const synth = window.speechSynthesis;
 function loadVoices() {
@@ -247,7 +274,7 @@ const unlock = () => {
   if (unlocked) return; unlocked = true;
   const mine = playing;
   try {
-    player.muted = true; player.src = "snd/" + Object.values(clips || {})[0]?.[0] + "-0.m4a";
+    player.muted = true; const first = "snd/" + Object.values(clips || {})[0]?.[0] + "-0.m4a"; player.src = blobs[first] || first;
     player.play().then(() => { if (playing === mine) { player.pause(); } player.muted = false; }).catch(() => { player.muted = false; });
   } catch (e) { player.muted = false; }
   try { if (synth) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "ja-JP"; synth.speak(u); } } catch (e) { /* ignore */ }
@@ -264,6 +291,7 @@ function pickVoice(have, opt) {
   if (opt.vary && have.length > 1) { const pool = have.filter((v) => v !== lastVoice); return pool[Math.floor(Math.random() * pool.length)]; }
   return have[0];
 }
+function soundTrouble() { if (!speak.told) { speak.told = true; showToast("おと × ・ せってい"); } }
 function playClip(text, opt, id) {
   const c = clips && clips[text];
   if (!c) return null;
@@ -274,13 +302,18 @@ function playClip(text, opt, id) {
     playing++;
     session("playback");
     player.muted = false;
-    player.src = "snd/" + c[0] + "-" + v + ".m4a";
+    const path = "snd/" + c[0] + "-" + v + ".m4a";
+    if (!blobs[path]) fetch(path).then((r) => r.ok ? r.arrayBuffer() : null).then((b) => { if (b && !blobs[path]) blobs[path] = URL.createObjectURL(new Blob([b], { type: "audio/mp4" })); }).catch(() => {});
+    player.src = blobs[path] || path;
     player.playbackRate = rate; player.defaultPlaybackRate = rate;
     try { player.preservesPitch = true; } catch (e) { /* ignore */ }
     const fin = () => { player.onended = player.onerror = null; clearTimeout(t); done(); };
     player.onended = player.onerror = fin;
     const t = setTimeout(fin, 15000);
-    player.play().catch(() => { fin(); if (!speak.told) { speak.told = true; showToast("おと ×"); } });
+    const t0 = Date.now(), src = path.split("/").pop() + (blobs[path] ? " from memory" : " from the network");
+    player.onended = () => { snd.last = "Played " + src + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s). If you heard nothing, check the volume buttons."; fin(); };
+    player.onerror = () => { snd.last = "Couldn't load " + src + " (media error " + (player.error ? player.error.code : "?") + ")"; fin(); soundTrouble(); };
+    player.play().catch((e) => { snd.last = "Play refused: " + e.name + " — " + e.message; fin(); soundTrouble(); });
   });
 }
 function sayAloud(text, opt, id) {
@@ -302,10 +335,11 @@ async function speak(texts, opt = {}) {
   stopSound();
   const id = speakId;
   unlock();
-  if (!clips) await clipsReady;
+  if (!clips) { await clipsReady; if (!clips) { clipsReady = loadClips(); await clipsReady; } }
   for (const text of [].concat(texts).filter(Boolean)) {
     if (id !== speakId) return;
     const p = playClip(text, opt, id);
+    if (!p && clips && !opt.live) snd.last = "No clip for " + text + "; used the phone's speech";
     await (p || sayAloud(text, opt, id));
   }
 }
@@ -430,7 +464,7 @@ function renderSettings() {
   $("#romaS").value = st.romaji ? "1" : "0";
   $("#passN").textContent = st.proof ? "○ Claude" : "—";
   $("#passN").dataset.en = st.proof ? "Connected. The partner works when the app is opened from the Cloudflare site (almanac-dgf.pages.dev)." : "Not connected: the café scene runs from a script.";
-  $("#hintN").textContent = "EN × " + st.hints;
+  $("#hintN").textContent = "EN × " + st.hints + " ・ 版 " + VERSION;
   $("#hintN").dataset.en = "How often you've long-pressed for English so far: " + st.hints;
 }
 $("#setBtn").onclick = () => { renderSettings(); $("#setD").showModal(); loadCredits(); };
@@ -446,6 +480,14 @@ async function loadCredits() {
   } catch (e) { /* offline before the first visit */ }
 }
 $("#setClose").onclick = () => $("#setD").close();
+$("#sndT").onclick = async () => {
+  const r = $("#sndR"); r.textContent = "…"; r.dataset.en = "Playing…";
+  snd.last = "";
+  await speak("こんにちは");
+  const good = /^Played/.test(snd.last);
+  r.textContent = good ? "○" : "×";
+  r.dataset.en = (snd.last || "Nothing happened") + " · version " + VERSION + " · " + (navigator.userAgent.match(/OS [\d_]+/) || [""])[0].replace(/_/g, ".");
+};
 $("#voiceS").onchange = (e) => { st.voice = e.target.value; save(); speak("こんにちは", { vary: true }); };
 $("#romaS").onchange = (e) => { st.romaji = e.target.value === "1"; save(); };
 const hex = (u) => Array.from(new Uint8Array(u), (c) => c.toString(16).padStart(2, "0")).join("");

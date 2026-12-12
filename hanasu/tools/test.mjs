@@ -73,6 +73,11 @@ new Set(Object.values(H.PICS)).forEach((f) => { const c = credits.find((x) => x.
     c[1].forEach((v) => ok(existsSync(join(dir, "snd", c[0] + "-" + v + ".m4a")), "missing file for " + text));
   });
 }
+// the version shown in settings matches the offline cache name
+{
+  const html = readFileSync(join(dir, "index.html"), "utf8"), sw = readFileSync(join(dir, "sw.js"), "utf8");
+  ok(html.match(/const VERSION = (\d+);/)?.[1] === sw.match(/CACHE='hanasu-v(\d+)'/)?.[1], "VERSION in index.html must equal CACHE in sw.js");
+}
 console.log(fails ? fails + " failed" : "all Hanasu checks passed");
 process.exit(fails ? 1 : 0);
 
