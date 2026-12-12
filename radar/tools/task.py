@@ -36,7 +36,7 @@ LOW = {  # task: (cap per run in USD, web searches allowed; 0 = WebSearch switch
     "daily": (0.20, 9),   # raised 19 Nov: runs stopped early and added too little; the monthly guard still caps the total
     "inbox": (0.08, 4),
     "finds": (0.09, 0),
-    "concerts": (0.06, 4),
+    "concerts": (0.09, 6),  # concerts, handpan and 5 music suggestions (12 Dec)
     "work": (0.15, 7),
     "bucket": (0.08, 4),
     "watch": (0.08, 4),   # 25 Nov: one more search for the weekly bonuses scan
@@ -1006,6 +1006,11 @@ def item_ids():
         except Exception:
             continue
         ids |= {n + ":" + str(x["id"]) for x in d.get(key) or [] if isinstance(x, dict) and x.get("id") is not None}
+    try:  # music suggestions live in interests (You › Sounds like your artists)
+        sg = (json.load(open(os.path.join(PLAIN, "interests.json"))).get("suggestions") or {}).get("music") or {}
+        ids |= {"music:" + str(x["id"]) for x in sg.get("items") or [] if isinstance(x, dict) and x.get("id")}
+    except Exception:
+        pass
     try:
         w = json.load(open(os.path.join(PLAIN, "interests.json"))).get("watching") or {}
         for k, m in (w.items() if isinstance(w, dict) else []):

@@ -26,4 +26,6 @@ json.dump({"items": [{"id": "a"}]}, open(os.path.join(tmp, "feed.json"), "w"))
 task.snapshot_ids()
 json.dump({"items": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}, open(os.path.join(tmp, "feed.json"), "w"))
 assert task.added_count() == 2
+json.dump({"suggestions": {"music": {"items": [{"id": "m-a"}, {"id": "m-b"}]}}}, open(os.path.join(tmp, "interests.json"), "w"))
+assert task.added_count() == 4, "music suggestions count as new"
 print("quality tests ok")
