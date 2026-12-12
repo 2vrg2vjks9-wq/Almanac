@@ -515,7 +515,13 @@ function renderScene() {
     '<div class="row"><button class="btn" id="help" data-en="Help: hear an answer you could give">' + ICON.help + '</button><button class="mic" id="mic" data-en="Tap, answer, tap again">' + ICON.mic + "</button></div>" +
     '<form class="type" id="form"><input id="said" enterkeyhint="send" autocomplete="off" placeholder="にほんご" aria-label="Your answer"><button class="btn" data-en="Send">' + ICON.send + "</button></form>" +
     '<div class="row" id="end"></div>';
-  const who = () => { $("#who").textContent = live ? "Claude" : "シナリオ"; $("#who").dataset.en = live ? "The partner is Claude, live" : "The partner follows a script (Claude isn't connected here)"; };
+  const who = (signin) => {
+    const w = $("#who");
+    w.textContent = signin ? "シナリオ · ログイン ↻" : live ? "Claude" : "シナリオ";
+    w.dataset.en = signin ? "Your Cloudflare sign-in has expired, so the script took over: tap to sign in again" : live ? "The partner is Claude, live" : "The partner follows a script (Claude isn't connected here)";
+    w.onclick = signin ? () => location.reload() : null;
+    w.style.cursor = signin ? "pointer" : "";
+  };
   who();
   const chat = $("#chat");
   const staffSays = (text, pics, recast) => {
@@ -559,7 +565,10 @@ function renderScene() {
     const t = String(Math.floor(Date.now() / 1000));
     const key = await crypto.subtle.importKey("raw", unhex(st.proof), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t + "\n/api/hanasu\n" + body)));
-    const r = await fetch("/api/hanasu", { method: "POST", headers: { "Content-Type": "application/json", "X-Radar-Time": t, "X-Radar-Sig": sig }, body });
+    // redirect: "manual" so an expired Cloudflare Access sign-in shows up as a redirect instead of a CORS error
+    const r = await fetch("/api/hanasu", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json", "X-Radar-Time": t, "X-Radar-Sig": sig }, body });
+    const json = /json/.test(r.headers.get("Content-Type") || "");
+    if (r.type === "opaqueredirect" || ((r.status === 401 || r.status === 403) && !json)) throw Object.assign(new Error("signed out"), { signin: true });
     if (!r.ok) throw new Error("HTTP " + r.status);
     st.claudeTurns = (st.claudeTurns || 0) + 1; save();
     return r.json();
@@ -575,7 +584,7 @@ function renderScene() {
           await staffSays(String(j.say || "").slice(0, 160), Array.isArray(j.pics) ? j.pics : [], String(j.recast || "").slice(0, 120));
           if (j.done || history.length > 24) finish();
           return;
-        } catch (e) { live = false; who(); turn = Math.min(turn, 1); }
+        } catch (e) { live = false; who(e.signin); turn = Math.min(turn, 1); }
       }
       scripted(said);
     } finally { busy = false; }
