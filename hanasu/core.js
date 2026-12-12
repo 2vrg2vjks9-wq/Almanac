@@ -2,22 +2,17 @@
 // No DOM here, so tools/test.mjs can check it in Node.
 //
 // Ids are stable strings, stored in the learner's progress: never rename or reuse one.
-// Pictures are Microsoft Fluent Emoji (MIT, see img/LICENSE.txt), bundled so the app works offline.
+// Pictures are freely licensed photos from Wikimedia Commons (credits in img/credits.json, shown in settings),
+// bundled small so the app works offline.
 // `en` is the hidden last-resort gloss: shown only on a long press, and every use is counted.
 // `say` is what the Japanese voice reads (kanji where it fixes the pitch accent, e.g. 雨 vs 飴).
 // `pitch` is the Tokyo pitch pattern per mora (H/L), only where it is certain; null otherwise.
 
-export const PICS = {
-  wave: "waving_hand", bow: "person_bowing", hand: "person_raising_hand", maru: "hollow_red_circle",
-  batsu: "cross_mark", coffee: "hot_beverage", tea: "teacup_without_handle", water: "droplet",
-  yum: "face_savoring_food", please: "folded_hands", give: "palms_up_together", hot: "fire", ice: "ice",
-  building: "office_building", beer: "beer_mug", woman: "woman", grandma: "old_woman",
-  rain: "umbrella_with_rain_drops", candy: "candy", chopsticks: "chopsticks", bridge: "bridge_at_night",
-  dog: "dog_face", sea: "water_wave", station: "station", onigiri: "rice_ball", umbrella: "closed_umbrella",
-  tree: "deciduous_tree", shoe: "running_shoe", bug: "bug", child: "child", house: "house",
-  no: "person_gesturing_no", staff: "person_tipping_hand", talk: "speech_balloon",
-};
-export const picUrl = (id) => "img/" + PICS[id] + ".svg";
+export const PICS = Object.fromEntries(["wave", "bow", "hand", "maru", "batsu", "coffee", "tea", "water", "yum", "please", "give",
+  "hot", "ice", "building", "beer", "woman", "grandma", "rain", "candy", "chopsticks", "bridge", "dog", "sea", "station", "onigiri",
+  "umbrella", "tree", "shoe", "bug", "child", "house", "staff"].map((k) => [k, k]));
+PICS.no = "batsu"; // the "no" gesture photo serves いいえ too
+export const picUrl = (id) => "img/" + PICS[id] + ".jpg";
 
 // Hearing drills: minimal pairs (vowel length, small っ, pitch). Heard in many voices and speeds.
 export const SOUNDS = [

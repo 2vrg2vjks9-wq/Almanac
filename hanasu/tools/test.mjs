@@ -1,5 +1,5 @@
 // Checks Hanasu's content and logic: node hanasu/tools/test.mjs
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import * as H from "../core.js";
@@ -9,7 +9,7 @@ let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log("FAIL", msg); } };
 
 // every picture used exists on disk, and every picture key is used by a real file
-for (const [k, f] of Object.entries(H.PICS)) ok(existsSync(join(dir, "img", f + ".svg")), "missing picture " + k);
+for (const [k, f] of Object.entries(H.PICS)) ok(existsSync(join(dir, "img", f + ".jpg")), "missing picture " + k);
 const used = [...H.KANA.map((k) => k.pic), ...H.PHRASES.flatMap((p) => p.pics), ...H.SOUNDS.flatMap((s) => [s.a.pic, s.b.pic]),
   ...H.CANDO.map((c) => c.pic), ...H.CAFE.flatMap((t) => t.pics)];
 used.forEach((p) => ok(H.PICS[p], "unknown picture id " + p));
@@ -57,6 +57,10 @@ const total = (st, m) => H.plan(st, m, t0).reduce((n, s) => n + H.COST[s.t], 0);
 // can-do lights only when all phrases are known and the scene is done
 const all = {}; H.CANDO[2].ids.forEach((id) => { all[id] = { reps: 1, lapses: 0 }; });
 ok(!H.cando({ cards: all })[2].done && H.cando({ cards: all, scenes: { cafe: 1 } })[2].done, "can-do");
+
+// every photo has a credit with a free licence
+const credits = JSON.parse(readFileSync(join(dir, "img", "credits.json"), "utf8"));
+new Set(Object.values(H.PICS)).forEach((f) => { const c = credits.find((x) => x.file === f + ".jpg"); ok(c && /^(cc0|public domain|pd|cc by)/i.test(c.license) && /^https:/.test(c.page), "credit for " + f); });
 
 console.log(fails ? fails + " failed" : "all Hanasu checks passed");
 process.exit(fails ? 1 : 0);

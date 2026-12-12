@@ -38,11 +38,12 @@ header h1 small{font-size:15px;font-weight:500;opacity:.75;margin-left:8px;lette
 .ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 main{flex:1;overflow-y:auto;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 20px)}
 [hidden]{display:none!important}
-img.pic{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+img.pic{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:inherit}
+.ph{border-radius:18px;overflow:hidden;background:var(--card)}
 /* home */
 .map{display:grid;gap:10px;margin-bottom:18px}
 .can{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:12px 16px;text-align:start;width:100%}
-.can .ph{width:64px;height:64px}
+.can .ph{width:64px;height:64px;border-radius:16px}
 .can b{display:block;font-size:20px;line-height:1.2}
 .dots{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .dots i{width:11px;height:11px;border-radius:6px;background:var(--line)}
@@ -62,9 +63,9 @@ img.pic{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
 .bar i{display:block;height:100%;background:var(--shu);width:0;transition:width .3s}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .stage{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.big{width:min(52vw,230px);height:min(52vw,230px)}
+.big{width:min(70vw,280px);height:min(56vw,220px);border-radius:24px}
 .pics{display:flex;gap:10px;justify-content:center}
-.pics .big{width:min(40vw,190px);height:min(40vw,190px)}
+.pics .big{width:min(42vw,190px);height:min(42vw,190px)}
 .jp{font-size:34px;font-weight:700;line-height:1.2}
 .ro{font-size:16px;color:var(--soft);margin-top:-6px}
 .ask{font-size:22px;color:var(--soft)}
@@ -79,7 +80,7 @@ img.pic{display:block;width:100%;height:100%;object-fit:contain;pointer-events:n
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--shu) 35%,transparent)}.bar i{transition:none}}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
 .opt{background:var(--card);border-radius:24px;padding:14px;display:grid;justify-items:center;gap:6px;font-size:22px;font-weight:700}
-.opt .ph{width:100%;aspect-ratio:1;max-height:170px}
+.opt .ph{width:100%;aspect-ratio:1;max-height:190px}
 .opt.right{box-shadow:inset 0 0 0 3px var(--ok)}.opt.wrong{box-shadow:inset 0 0 0 3px var(--bad);opacity:.7}
 .kopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
 .kopts .opt{font-size:44px;padding:10px 0}
@@ -96,12 +97,12 @@ svg.pitch{width:100%;height:110px;display:block}
 /* scene */
 .chat{display:flex;flex-direction:column;gap:10px;width:100%;text-align:start}
 .say{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:end}
-.say .ph{width:48px;height:48px}
+.say .ph{width:48px;height:48px;border-radius:24px}
 .bub{background:var(--card);border-radius:20px 20px 20px 6px;padding:10px 14px;font-size:21px;line-height:1.4}
 .me{align-self:flex-end;background:var(--ai);color:var(--ai-ink);border-radius:20px 20px 6px 20px;padding:10px 14px;font-size:20px;max-width:85%}
 .recast{color:var(--ok);font-size:17px}
 .props{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.props button{width:76px;height:76px;border-radius:20px;background:var(--card);padding:10px}
+.props button{width:84px;height:84px;border-radius:20px;background:var(--card);overflow:hidden}
 .type{display:flex;gap:8px;width:100%}
 .type input{flex:1;height:50px;border-radius:25px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:18px;-webkit-user-select:text;user-select:text}
 .who{font-size:14px;color:var(--soft)}
@@ -114,9 +115,10 @@ dialog h2{margin:0 0 12px;font-size:24px}
 .note{font-size:14px;color:var(--soft);line-height:1.5}
 .list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .list li{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:8px 10px}
-.list .ph{width:48px;height:48px}.list .q{opacity:.35}
+.list .ph{width:48px;height:48px;border-radius:12px}.list .q{opacity:.3;filter:grayscale(1)}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:16px;max-width:90vw;z-index:9;font-family:system-ui,sans-serif}
 .done{font-size:48px}
+.credits{padding-left:18px;margin:6px 0 0;-webkit-user-select:text;user-select:text}.credits a{color:inherit}
 </style></head><body>
 <div class="app">
   <header>
@@ -143,11 +145,12 @@ dialog h2{margin:0 0 12px;font-size:24px}
   <div class="field"><label for="voiceS" data-en="Voice. “Many voices” changes voice and speed each time, which trains your ear (high-variability training).">こえ</label><select id="voiceS"></select></div>
   <div class="field"><label for="romaS" data-en="Rōmaji under new words, fading after three good reviews">ローマじ</label><select id="romaS"><option value="1">あり</option><option value="0">なし</option></select></div>
   <div class="field"><label for="passI" data-en="Conversation partner (Claude): type Radar's passphrase once. Only a signing key is kept on this phone; it can't open Radar's data.">はなしあいて（Claude）</label>
-    <input id="passI" type="password" autocomplete="off" placeholder="Radar 🔑">
+    <input id="passI" type="password" autocomplete="off" placeholder="Radar">
     <button class="btn" id="passB" data-en="Connect">つなぐ</button>
     <div class="note" id="passN"></div></div>
   <p class="note" id="hintN"></p>
-  <p class="note" data-en="Your speech is turned into text by the iPhone's speech recognition (Apple; often on the phone). Recordings of your voice stay on this phone and are not saved. In the café scene, with the partner connected, what you say there is sent to Claude through this site's server. Nothing else leaves the phone.">🔒 こえ → iPhone ・ かいわ → Claude</p>
+  <details class="note"><summary data-en="Photo credits">しゃしん ©</summary><ul class="credits" id="credL"></ul></details>
+  <p class="note" data-en="Your speech is turned into text by the iPhone's speech recognition (Apple; often on the phone). Recordings of your voice stay on this phone and are not saved. In the café scene, with the partner connected, what you say there is sent to Claude through this site's server. Nothing else leaves the phone.">こえ → iPhone ・ かいわ → Claude</p>
   <button class="btn next" id="setClose" data-en="Close">とじる</button>
 </dialog>
 <dialog id="canD"><h2 id="canH"></h2><ul class="list" id="canL"></ul><p></p><button class="btn next" id="canClose" data-en="Close">とじる</button></dialog>
@@ -279,7 +282,7 @@ async function listen(btn, onDone) {
     const tick = () => { if (k++ % 2 === 0) { an.getFloatTimeDomainData(buf); res.f0.push(pitchOf(buf, ctx.sampleRate)); } raf = requestAnimationFrame(tick); };
     tick();
     if (window.MediaRecorder) { mr = new MediaRecorder(stream); mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); }; mr.start(); }
-  } catch (e) { if (!rec) { finish(); showToast("🎤 ✕"); } }
+  } catch (e) { if (!rec) { finish(); showToast("マイク ×"); } }
 }
 
 // the model's pitch (H/L per mora) as a wide pale band, your voice as a thin line on top
@@ -318,7 +321,7 @@ function renderHome() {
   const p = plan(st, st.mins, Date.now()), count = (t) => p.filter((s) => s.t === t).length;
   const bits = [["ふくしゅう", count("review"), "reviews due"], ["あたらしい", count("kana") + count("new"), "new kana and phrases"], ["きく", count("sound"), "hearing drills"]];
   $("#plan").innerHTML = bits.filter((b) => b[1]).map((b) => '<span data-en="' + b[1] + " " + b[2] + '">' + b[0] + " <b>" + b[1] + "</b></span>").join("") +
-    (p.some((s) => s.t === "scene") ? '<span data-en="Café conversation">カフェ <b>☕</b></span>' : "");
+    (p.some((s) => s.t === "scene") ? '<span data-en="Café conversation"><b>カフェ</b></span>' : "");
 }
 $("#lens").addEventListener("click", (e) => { const b = e.target.closest(".len"); if (!b) return; st.mins = +b.dataset.m; save(); renderHome(); });
 $("#map").addEventListener("click", (e) => {
@@ -338,12 +341,23 @@ $("#canClose").onclick = () => $("#canD").close();
 // ---------- settings ----------
 function renderSettings() {
   $("#romaS").value = st.romaji ? "1" : "0";
-  $("#passN").textContent = st.proof ? "✓ Claude" : "—";
+  $("#passN").textContent = st.proof ? "○ Claude" : "—";
   $("#passN").dataset.en = st.proof ? "Connected. The partner works when the app is opened from the Cloudflare site (almanac-dgf.pages.dev)." : "Not connected: the café scene runs from a script.";
   $("#hintN").textContent = "EN × " + st.hints;
   $("#hintN").dataset.en = "How often you've long-pressed for English so far: " + st.hints;
 }
-$("#setBtn").onclick = () => { renderSettings(); $("#setD").showModal(); };
+$("#setBtn").onclick = () => { renderSettings(); $("#setD").showModal(); loadCredits(); };
+async function loadCredits() {
+  const ul = $("#credL"); if (ul.childElementCount) return;
+  try {
+    const list = await (await fetch("img/credits.json")).json();
+    list.forEach((c) => {
+      const li = document.createElement("li"), a = document.createElement("a");
+      a.textContent = c.title.replace(/^File:/, ""); if (/^https:\/\//.test(c.page)) { a.href = c.page; a.target = "_blank"; a.rel = "noopener"; }
+      li.append(a, document.createTextNode(" — " + (c.author || "unknown") + ", " + c.license)); ul.append(li);
+    });
+  } catch (e) { /* offline before the first visit */ }
+}
 $("#setClose").onclick = () => $("#setD").close();
 $("#voiceS").onchange = (e) => { st.voice = e.target.value; save(); speak("こんにちは"); };
 $("#romaS").onchange = (e) => { st.romaji = e.target.value === "1"; save(); };
@@ -365,7 +379,7 @@ $("#passB").onclick = async () => {
     const hk = await sub.importKey("raw", bits, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     st.proof = hex(await sub.sign("HMAC", hk, te.encode("radar-auth-v1"))); save();
     $("#passI").value = "";
-  } catch (e) { st.proof = st.proof || ""; showToast("✕"); }
+  } catch (e) { st.proof = st.proof || ""; showToast("×"); }
   renderSettings();
 };
 
@@ -480,7 +494,7 @@ function phraseCard(p, mode) {
     if (got !== null) res.dataset.en = got ? "The iPhone understood you" : "The iPhone heard something else";
     open();
     if (r.f0.some((f) => f > 0)) { $("#pitch").hidden = false; drawPitch($("#pitch"), p.jp, p.pitch, r.f0); $("#pitch").dataset.en = p.pitch ? "Pale band: the model's pitch (high/low per beat). Line: your voice." : "Your voice's pitch (no model for this phrase yet)"; }
-    $("#mine").innerHTML = (r.url ? '<button class="btn" id="me" data-en="Hear yourself">' + ICON.play + "🙂</button>" : "") + '<button class="btn" id="them" data-en="Hear the model">' + ICON.play + "🗣</button>";
+    $("#mine").innerHTML = (r.url ? '<button class="btn" id="me" data-en="Hear yourself (わたし = me)">' + ICON.play + "わたし</button>" : "") + '<button class="btn" id="them" data-en="Hear the model (おてほん = model)">' + ICON.play + "おてほん</button>";
     if (r.url) $("#me").onclick = () => { const a = new Audio(r.url); a.play().catch(() => {}); };
     $("#them").onclick = () => play();
     if (mode !== "shadow") play();
@@ -499,9 +513,9 @@ function renderScene() {
   let turn = 0, misses = 0, slots = {}, history = [], live = !!st.proof && !/github\.io$/.test(location.hostname), busy = false;
   stage().innerHTML = '<div class="who" id="who"></div><div class="chat" id="chat"></div><div class="props" id="props"></div>' +
     '<div class="row"><button class="btn" id="help" data-en="Help: hear an answer you could give">' + ICON.help + '</button><button class="mic" id="mic" data-en="Tap, answer, tap again">' + ICON.mic + "</button></div>" +
-    '<form class="type" id="form"><input id="said" enterkeyhint="send" autocomplete="off" placeholder="⌨︎ 🎤" aria-label="Your answer"><button class="btn" data-en="Send">' + ICON.send + "</button></form>" +
+    '<form class="type" id="form"><input id="said" enterkeyhint="send" autocomplete="off" placeholder="にほんご" aria-label="Your answer"><button class="btn" data-en="Send">' + ICON.send + "</button></form>" +
     '<div class="row" id="end"></div>';
-  const who = () => { $("#who").textContent = live ? "✦ Claude" : "📜"; $("#who").dataset.en = live ? "The partner is Claude, live" : "The partner follows a script (Claude isn't connected here)"; };
+  const who = () => { $("#who").textContent = live ? "Claude" : "シナリオ"; $("#who").dataset.en = live ? "The partner is Claude, live" : "The partner follows a script (Claude isn't connected here)"; };
   who();
   const chat = $("#chat");
   const staffSays = (text, pics, recast) => {
@@ -568,7 +582,7 @@ function renderScene() {
   };
   $("#mic").onclick = () => listen($("#mic"), (r) => { if (r.texts.length) { const t = r.texts.find((x) => CAFE[turn] && answer(CAFE[turn], x)) || r.texts[0]; handle(t); } else $("#said").focus(); });
   $("#form").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#said").value; $("#said").value = ""; handle(v); });
-  $("#help").onclick = () => { const t = CAFE[Math.min(turn, CAFE.length - 1)]; const p = byId[t.want[0]]; if (p) { speak(p.say); showToast("🗣 " + p.jp); } };
+  $("#help").onclick = () => { const t = CAFE[Math.min(turn, CAFE.length - 1)]; const p = byId[t.want[0]]; if (p) { speak(p.say); showToast(p.jp); } };
   staffSays(CAFE[0].say, CAFE[0].pics);
 }
 
