@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hanasu">
+<meta name="theme-color" content="#26337a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
+<title>Hanasu</title>
+<meta name="claude:search" content="A speaking-first Japanese course for the phone: pictures instead of translations, spaced repetition, hearing drills in many voices, a pitch line of your own voice against the model, and a café conversation partner. Japanese only on screen; a long press shows a hidden English hint. Like Pimsleur or Fluent Forever.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1533);--ink:light-dark(#18214a,#eef0f8);--soft:light-dark(#4f587e,#aab1d0);
+  --card:light-dark(#f2f0ea,#1a2352);--line:light-dark(rgba(24,33,74,.14),rgba(238,240,248,.14));--ai:#26337a;--ai-ink:#ffffff;
+  --shu:light-dark(#d9411f,#ff7a55);--shu-ink:#ffffff;--ok:light-dark(#16804f,#5fd39a);--bad:light-dark(#c2331b,#ff8a70);
+  --model:light-dark(rgba(38,51,122,.28),rgba(170,177,208,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans',system-ui,sans-serif;overflow-x:clip;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
+header{background:var(--ai);color:var(--ai-ink);display:flex;align-items:center;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.app>header{margin:0 calc(50% - 50vw);padding-left:max(16px,calc(50vw - 304px));padding-right:max(16px,calc(50vw - 304px))}
+header h1{font:700 34px/1.05 'Zen Maru Gothic',sans-serif;margin:0;flex:1;letter-spacing:.04em}
+header h1 small{font-size:15px;font-weight:500;opacity:.75;margin-left:8px;letter-spacing:0}
+.ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;overflow-y:auto;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 20px)}
+[hidden]{display:none!important}
+img.pic{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* home */
+.map{display:grid;gap:10px;margin-bottom:18px}
+.can{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:12px 16px;text-align:start;width:100%}
+.can .ph{width:64px;height:64px}
+.can b{display:block;font-size:20px;line-height:1.2}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.dots i{width:11px;height:11px;border-radius:6px;background:var(--line)}
+.dots i.on{background:var(--ok)}
+.can .mark{font-size:28px;color:var(--ok);width:32px;text-align:center}
+.can.done{box-shadow:inset 0 0 0 2px var(--ok)}
+.lens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.len{height:76px;border-radius:20px;background:var(--card);display:grid;place-items:center;line-height:1.05}
+.len b{font-size:30px}.len span{font-size:14px;color:var(--soft)}
+.len[aria-pressed=true]{background:var(--ai);color:var(--ai-ink)}.len[aria-pressed=true] span{color:inherit;opacity:.8}
+.go{width:100%;min-height:64px;border-radius:32px;background:var(--shu);color:var(--shu-ink);font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.go svg{width:26px;height:26px;fill:currentColor}
+.plan{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;color:var(--soft);font-size:15px;margin-top:10px}
+.plan b{color:var(--ink)}
+/* session */
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--shu);width:0;transition:width .3s}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.stage{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.big{width:min(52vw,230px);height:min(52vw,230px)}
+.pics{display:flex;gap:10px;justify-content:center}
+.pics .big{width:min(40vw,190px);height:min(40vw,190px)}
+.jp{font-size:34px;font-weight:700;line-height:1.2}
+.ro{font-size:16px;color:var(--soft);margin-top:-6px}
+.ask{font-size:22px;color:var(--soft)}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+.btn{min-height:52px;min-width:52px;padding:0 20px;border-radius:26px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:19px;font-weight:700}
+.btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn.play svg{fill:currentColor;stroke:none}
+.mic{width:84px;height:84px;border-radius:42px;background:var(--shu);color:var(--shu-ink);display:grid;place-items:center}
+.mic svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--shu) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--shu) 35%,transparent)}.bar i{transition:none}}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.opt{background:var(--card);border-radius:24px;padding:14px;display:grid;justify-items:center;gap:6px;font-size:22px;font-weight:700}
+.opt .ph{width:100%;aspect-ratio:1;max-height:170px}
+.opt.right{box-shadow:inset 0 0 0 3px var(--ok)}.opt.wrong{box-shadow:inset 0 0 0 3px var(--bad);opacity:.7}
+.kopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+.kopts .opt{font-size:44px;padding:10px 0}
+.res{font-size:20px;min-height:30px}
+.res.okay{color:var(--ok)}.res.miss{color:var(--bad)}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.grades button{height:58px;border-radius:18px;background:var(--card);font-size:30px;line-height:1}
+.grades button.sug{box-shadow:inset 0 0 0 3px var(--ok)}
+svg.pitch{width:100%;height:110px;display:block}
+.pitch .m{fill:none;stroke:var(--model);stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.pitch .u{fill:none;stroke:var(--shu);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.pitch text{fill:var(--soft);font-size:15px;font-family:inherit}
+.next{background:var(--ai);color:var(--ai-ink)}
+/* scene */
+.chat{display:flex;flex-direction:column;gap:10px;width:100%;text-align:start}
+.say{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:end}
+.say .ph{width:48px;height:48px}
+.bub{background:var(--card);border-radius:20px 20px 20px 6px;padding:10px 14px;font-size:21px;line-height:1.4}
+.me{align-self:flex-end;background:var(--ai);color:var(--ai-ink);border-radius:20px 20px 6px 20px;padding:10px 14px;font-size:20px;max-width:85%}
+.recast{color:var(--ok);font-size:17px}
+.props{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.props button{width:76px;height:76px;border-radius:20px;background:var(--card);padding:10px}
+.type{display:flex;gap:8px;width:100%}
+.type input{flex:1;height:50px;border-radius:25px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:18px;-webkit-user-select:text;user-select:text}
+.who{font-size:14px;color:var(--soft)}
+/* sheets */
+dialog{border:0;border-radius:24px;padding:20px;background:var(--bg);color:var(--ink);width:min(92vw,480px);max-height:86vh;overflow:auto}
+dialog::backdrop{background:rgba(10,14,40,.55)}
+dialog h2{margin:0 0 12px;font-size:24px}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field select,.field input{height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;-webkit-user-select:text;user-select:text}
+.note{font-size:14px;color:var(--soft);line-height:1.5}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.list li{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:8px 10px}
+.list .ph{width:48px;height:48px}.list .q{opacity:.35}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:16px;max-width:90vw;z-index:9;font-family:system-ui,sans-serif}
+.done{font-size:48px}
+</style></head><body>
+<div class="app">
+  <header>
+    <h1 data-en="Hanasu — “to speak”">話す<small>はなす</small></h1>
+    <button class="ib" id="setBtn" data-en="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <main id="home">
+    <div class="map" id="map"></div>
+    <div class="lens" id="lens"></div>
+    <button class="go" id="go" data-en="Start"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>はじめる</button>
+    <div class="plan" id="plan"></div>
+  </main>
+  <main id="run" hidden>
+    <div class="top">
+      <button class="ib" id="quit" data-en="Stop the session" aria-label="Stop"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="bar"><i id="barI"></i></div>
+    </div>
+    <div class="stage" id="stage"></div>
+  </main>
+</div>
+
+<dialog id="setD">
+  <h2 data-en="Settings">せってい</h2>
+  <div class="field"><label for="voiceS" data-en="Voice. “Many voices” changes voice and speed each time, which trains your ear (high-variability training).">こえ</label><select id="voiceS"></select></div>
+  <div class="field"><label for="romaS" data-en="Rōmaji under new words, fading after three good reviews">ローマじ</label><select id="romaS"><option value="1">あり</option><option value="0">なし</option></select></div>
+  <div class="field"><label for="passI" data-en="Conversation partner (Claude): type Radar's passphrase once. Only a signing key is kept on this phone; it can't open Radar's data.">はなしあいて（Claude）</label>
+    <input id="passI" type="password" autocomplete="off" placeholder="Radar 🔑">
+    <button class="btn" id="passB" data-en="Connect">つなぐ</button>
+    <div class="note" id="passN"></div></div>
+  <p class="note" id="hintN"></p>
+  <p class="note" data-en="Your speech is turned into text by the iPhone's speech recognition (Apple; often on the phone). Recordings of your voice stay on this phone and are not saved. In the café scene, with the partner connected, what you say there is sent to Claude through this site's server. Nothing else leaves the phone.">🔒 こえ → iPhone ・ かいわ → Claude</p>
+  <button class="btn next" id="setClose" data-en="Close">とじる</button>
+</dialog>
+<dialog id="canD"><h2 id="canH"></h2><ul class="list" id="canL"></ul><p></p><button class="btn next" id="canClose" data-en="Close">とじる</button></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { PICS, SOUNDS, KANA, PHRASES, CANDO, CAFE, byId, picUrl, morae, norm, heard, review, plan, cando, dayKey, fill, answer } from "./core.js";
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const img = (id, cls) => '<div class="ph ' + (cls || "") + '"><img class="pic" alt="" src="' + esc(picUrl(id)) + '"></div>';
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  slow: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9M12 7v5l3 2"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg>',
+};
+
+// ---------- saved state ----------
+const KEY = "hanasu-v1";
+let st;
+try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { st = {}; }
+st = Object.assign({ cards: {}, scenes: {}, sounds: {}, hints: 0, mins: 10, romaji: true, voice: "*", proof: "", soundTurn: 0 }, st);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private mode: keep going */ } };
+function touchDay() { const k = dayKey(Date.now()); if (st.day !== k) { st.day = k; st.newKana = 0; st.newPhrases = 0; st.claudeTurns = 0; } }
+
+// ---------- the hidden English hint: long press anything with data-en ----------
+let pressT = 0, pressed = false;
+const toast = $("#toast");
+function showToast(text) { toast.textContent = text; toast.hidden = false; clearTimeout(showToast.t); showToast.t = setTimeout(() => { toast.hidden = true; }, 3200); }
+document.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest("[data-en]"); pressed = false;
+  if (!el) return;
+  pressT = setTimeout(() => { pressed = true; st.hints++; save(); showToast(el.dataset.en); }, 550);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach((ev) => document.addEventListener(ev, () => clearTimeout(pressT)));
+document.addEventListener("click", (e) => { if (pressed) { e.stopPropagation(); e.preventDefault(); pressed = false; } }, true);
+document.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-en]")) e.preventDefault(); });
+
+// ---------- voices (many voices and speeds = high-variability training) ----------
+let voices = [];
+const synth = window.speechSynthesis;
+function loadVoices() {
+  if (!synth) return;
+  voices = synth.getVoices().filter((v) => /^ja/i.test(v.lang));
+  const sel = $("#voiceS");
+  sel.innerHTML = '<option value="*">いろいろ</option>' + voices.map((v) => '<option value="' + esc(v.name) + '">' + esc(v.name) + "</option>").join("");
+  sel.value = voices.some((v) => v.name === st.voice) ? st.voice : "*";
+}
+if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
+let lastVoice = null;
+function speak(text, opt = {}) {
+  return new Promise((done) => {
+    if (!synth) return done();
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP";
+    let v = voices.find((x) => x.name === st.voice);
+    let rate = opt.rate || 0.95;
+    if (!v && voices.length) {
+      if (opt.vary) { const pool = voices.length > 1 ? voices.filter((x) => x !== lastVoice) : voices; v = pool[Math.floor(Math.random() * pool.length)]; rate = opt.rate || 0.82 + Math.random() * 0.25; }
+      else v = opt.voice || voices[0];
+    }
+    if (v) { u.voice = v; lastVoice = v; }
+    u.rate = rate;
+    u.onend = u.onerror = () => done();
+    synth.speak(u);
+    setTimeout(done, 9000);
+  });
+}
+
+// ---------- microphone: speech recognition + pitch line + recording, all optional ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function pitchOf(buf, rate) {
+  // autocorrelation on a 2x-decimated frame; 0 when unvoiced or too quiet
+  const n = buf.length >> 1, x = new Float32Array(n);
+  let e = 0;
+  for (let i = 0; i < n; i++) { x[i] = (buf[2 * i] + buf[2 * i + 1]) / 2; e += x[i] * x[i]; }
+  if (Math.sqrt(e / n) < 0.012) return 0;
+  const sr = rate / 2, minL = Math.floor(sr / 420), maxL = Math.floor(sr / 70), m = n - maxL;
+  let best = 0, lag = 0;
+  for (let L = minL; L <= maxL; L++) {
+    let s = 0, a = 0, b = 0;
+    for (let i = 0; i < m; i++) { s += x[i] * x[i + L]; a += x[i] * x[i]; b += x[i + L] * x[i + L]; }
+    const c = s / Math.sqrt(a * b + 1e-9);
+    if (c > best) { best = c; lag = L; }
+  }
+  return best > 0.6 ? sr / lag : 0;
+}
+let micOn = null;
+async function listen(btn, onDone) {
+  if (micOn) { micOn.stop(); return; }
+  if (synth) synth.cancel();
+  const res = { texts: [], f0: [], url: "" };
+  let rec = null, stream = null, ctx = null, mr = null, chunks = [], raf = 0, ended = false;
+  const finish = () => {
+    if (ended) return; ended = true;
+    cancelAnimationFrame(raf); clearTimeout(timer);
+    try { rec && rec.stop(); } catch (e) { /* already stopped */ }
+    try { mr && mr.state !== "inactive" && mr.stop(); } catch (e) { /* ignore */ }
+    setTimeout(() => {
+      try { stream && stream.getTracks().forEach((t) => t.stop()); ctx && ctx.close(); } catch (e) { /* ignore */ }
+      if (chunks.length) res.url = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || "audio/mp4" }));
+      btn.classList.remove("on"); micOn = null; onDone(res);
+    }, 450);
+  };
+  micOn = { stop: finish };
+  btn.classList.add("on");
+  const timer = setTimeout(finish, 6000);
+  if (SR) {
+    try {
+      rec = new SR(); rec.lang = "ja-JP"; rec.interimResults = false; rec.maxAlternatives = 4; rec.continuous = false;
+      rec.onresult = (e) => { for (const r of e.results) for (const a of r) if (a.transcript) res.texts.push(a.transcript); };
+      rec.onend = () => { if (res.texts.length) finish(); };
+      rec.start();
+    } catch (e) { rec = null; }
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
+    if (ended) { stream.getTracks().forEach((t) => t.stop()); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); an.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    let k = 0;
+    const tick = () => { if (k++ % 2 === 0) { an.getFloatTimeDomainData(buf); res.f0.push(pitchOf(buf, ctx.sampleRate)); } raf = requestAnimationFrame(tick); };
+    tick();
+    if (window.MediaRecorder) { mr = new MediaRecorder(stream); mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); }; mr.start(); }
+  } catch (e) { if (!rec) { finish(); showToast("🎤 ✕"); } }
+}
+
+// the model's pitch (H/L per mora) as a wide pale band, your voice as a thin line on top
+function drawPitch(svg, kana, pattern, f0) {
+  const w = svg.clientWidth || 320, h = 110, mo = morae(kana), n = mo.length, top = 24, low = 70;
+  let out = "";
+  const seg = w / Math.max(n, 1);
+  if (pattern && pattern.length === n) {
+    out += '<polyline class="m" points="' + mo.map((_, i) => { const y = pattern[i] === "H" ? top : low; return (i * seg + 10) + "," + y + " " + ((i + 1) * seg - 10) + "," + y; }).join(" ") + '"/>';
+  }
+  out += mo.map((m, i) => '<text x="' + (i * seg + seg / 2) + '" y="' + (h - 4) + '" text-anchor="middle">' + esc(m) + "</text>").join("");
+  const v = (f0 || []).map((f, i) => ({ f, i })).filter((p) => p.f > 0);
+  if (v.length > 3) {
+    const sorted = v.map((p) => p.f).sort((a, b) => a - b), med = sorted[sorted.length >> 1];
+    const a = v[0].i, b = v[v.length - 1].i, span = Math.max(1, b - a);
+    let path = "", prev = -9;
+    v.forEach((p) => {
+      const st2 = Math.max(-7, Math.min(7, 12 * Math.log2(p.f / med)));
+      const x = 6 + (p.i - a) / span * (w - 12), y = (top + low) / 2 - st2 * 4;
+      path += (p.i - prev > 4 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " "; prev = p.i;
+    });
+    out += '<path class="u" d="' + path + '"/>';
+  }
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+  svg.innerHTML = out;
+}
+
+// ---------- home ----------
+function renderHome() {
+  touchDay();
+  $("#map").innerHTML = cando(st).map((r) =>
+    '<button class="can' + (r.done ? " done" : "") + '" data-c="' + r.c.id + '" data-en="' + esc(r.c.en) + '">' + img(r.c.pic) +
+    "<div><b>" + esc(r.c.jp) + '</b><div class="dots">' + r.c.ids.map((_, i) => '<i class="' + (i < r.got ? "on" : "") + '"></i>').join("") + "</div></div>" +
+    '<span class="mark">' + (r.done ? "◎" : "") + "</span></button>").join("");
+  $("#lens").innerHTML = [5, 10, 20].map((m) => '<button class="len" data-m="' + m + '" aria-pressed="' + (st.mins === m) + '" data-en="' + m + ' minutes"><b>' + m + "</b><span>ふん</span></button>").join("");
+  const p = plan(st, st.mins, Date.now()), count = (t) => p.filter((s) => s.t === t).length;
+  const bits = [["ふくしゅう", count("review"), "reviews due"], ["あたらしい", count("kana") + count("new"), "new kana and phrases"], ["きく", count("sound"), "hearing drills"]];
+  $("#plan").innerHTML = bits.filter((b) => b[1]).map((b) => '<span data-en="' + b[1] + " " + b[2] + '">' + b[0] + " <b>" + b[1] + "</b></span>").join("") +
+    (p.some((s) => s.t === "scene") ? '<span data-en="Café conversation">カフェ <b>☕</b></span>' : "");
+}
+$("#lens").addEventListener("click", (e) => { const b = e.target.closest(".len"); if (!b) return; st.mins = +b.dataset.m; save(); renderHome(); });
+$("#map").addEventListener("click", (e) => {
+  const b = e.target.closest(".can"); if (!b) return;
+  const c = CANDO.find((x) => x.id === b.dataset.c);
+  $("#canH").textContent = c.jp; $("#canH").dataset.en = c.en;
+  $("#canL").innerHTML = c.ids.map((id) => {
+    const p = byId[id], k = st.cards[id], got = k && k.reps > k.lapses;
+    return "<li>" + img(p.pics[0], got ? "" : "q") + "<div" + (got ? ' data-en="' + esc(p.en) + '"' : "") + ">" + (got ? esc(p.jp) : "？") + "</div>" +
+      (got ? '<button class="ib" data-say="' + esc(id) + '" aria-label="Play">' + ICON.play + "</button>" : "<span></span>") + "</li>";
+  }).join("") + (c.scene ? "<li>" + img("staff", st.scenes[c.scene] ? "" : "q") + '<div data-en="The café conversation">カフェのかいわ</div><span>' + (st.scenes[c.scene] ? "◎" : "") + "</span></li>" : "");
+  $("#canD").showModal();
+});
+$("#canL").addEventListener("click", (e) => { const b = e.target.closest("[data-say]"); if (b) speak(byId[b.dataset.say].say); });
+$("#canClose").onclick = () => $("#canD").close();
+
+// ---------- settings ----------
+function renderSettings() {
+  $("#romaS").value = st.romaji ? "1" : "0";
+  $("#passN").textContent = st.proof ? "✓ Claude" : "—";
+  $("#passN").dataset.en = st.proof ? "Connected. The partner works when the app is opened from the Cloudflare site (almanac-dgf.pages.dev)." : "Not connected: the café scene runs from a script.";
+  $("#hintN").textContent = "EN × " + st.hints;
+  $("#hintN").dataset.en = "How often you've long-pressed for English so far: " + st.hints;
+}
+$("#setBtn").onclick = () => { renderSettings(); $("#setD").showModal(); };
+$("#setClose").onclick = () => $("#setD").close();
+$("#voiceS").onchange = (e) => { st.voice = e.target.value; save(); speak("こんにちは"); };
+$("#romaS").onchange = (e) => { st.romaji = e.target.value === "1"; save(); };
+const hex = (u) => Array.from(new Uint8Array(u), (c) => c.toString(16).padStart(2, "0")).join("");
+const unhex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+$("#passB").onclick = async () => {
+  // Same derivation as Radar (radar/js/vault.js): keep only the proof key, which signs requests and opens nothing.
+  const pass = $("#passI").value.trim().toLowerCase().replace(/\s+/g, ""), te = new TextEncoder(), sub = crypto.subtle;
+  if (!pass || !sub) return;
+  $("#passN").textContent = "…";
+  try {
+    const m = await (await fetch("../radar/vault.json", { cache: "no-store" })).json();
+    const base = await sub.importKey("raw", te.encode(pass), "PBKDF2", false, ["deriveBits"]);
+    const bits = await sub.deriveBits({ name: "PBKDF2", salt: unb64(m.salt), iterations: m.iter, hash: "SHA-256" }, base, 256);
+    const aes = await sub.importKey("raw", bits, { name: "AES-GCM" }, false, ["decrypt"]);
+    const ok = new TextDecoder().decode(await sub.decrypt({ name: "AES-GCM", iv: unb64(m.check.iv), additionalData: te.encode("check") }, aes, unb64(m.check.ct)));
+    if (ok !== "radar-ok") throw new Error("wrong");
+    const hk = await sub.importKey("raw", bits, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    st.proof = hex(await sub.sign("HMAC", hk, te.encode("radar-auth-v1"))); save();
+    $("#passI").value = "";
+  } catch (e) { st.proof = st.proof || ""; showToast("✕"); }
+  renderSettings();
+};
+
+// ---------- a session ----------
+let steps = [], at = 0, tally = {};
+$("#go").onclick = () => {
+  touchDay();
+  steps = plan(st, st.mins, Date.now()); at = 0; tally = { good: 0, all: 0, fresh: [] };
+  if (!steps.length) { showToast("◎"); return; }
+  $("#home").hidden = true; $("#run").hidden = false; show();
+};
+$("#quit").onclick = () => { if (micOn) micOn.stop(); if (synth) synth.cancel(); home(); };
+function home() { $("#run").hidden = true; $("#home").hidden = false; renderHome(); }
+function nextStep() { at++; show(); }
+function show() {
+  $("#barI").style.width = Math.round(at / steps.length * 100) + "%";
+  if (at >= steps.length) return renderDone();
+  const s = steps[at];
+  ({ sound: renderSound, kana: renderKana, new: renderPhrase, review: renderReview, shadow: renderShadow, scene: renderScene })[s.t](s);
+}
+const stage = () => $("#stage");
+function grade(id, g) {
+  st.cards[id] = review(st.cards[id], g, Date.now());
+  tally.all++; if (g >= 3) tally.good++;
+  if (g === 1) steps.splice(Math.min(steps.length, at + 4), 0, { t: "review", id }); // see it again this session
+  save(); nextStep();
+}
+function gradeRow(id, sug) {
+  const g = [["×", "again", 1], ["△", "hard", 2], ["○", "good", 3], ["◎", "easy", 4]];
+  return '<div class="grades">' + g.map((x) => '<button data-g="' + x[2] + '" data-en="' + x[1] + '" class="' + (x[2] === sug ? "sug" : "") + '">' + x[0] + "</button>").join("") + "</div>";
+}
+function bindGrades(id) { stage().querySelector(".grades").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) grade(id, +b.dataset.g); }); }
+const showRo = (id) => st.romaji && (!st.cards[id] || st.cards[id].reps < 3);
+
+// hearing drill: which of two pictures did you hear?
+function renderSound(s) {
+  const pair = SOUNDS.find((x) => x.id === s.id), pickA = Math.random() < 0.5, target = pickA ? pair.a : pair.b;
+  stage().innerHTML = '<div class="ask" data-en="Which one did you hear?">どっち？</div><div class="pair">' +
+    [pair.a, pair.b].map((o, i) => '<button class="opt" data-i="' + i + '">' + img(o.pic) + '<span class="k" hidden>' + esc(o.kana) + "</span></button>").join("") +
+    '</div><div class="row"><button class="btn play" id="again" data-en="Hear it again (another voice)">' + ICON.play + '</button></div><div class="row" id="after"></div>';
+  const play = () => speak(target.say, { vary: true });
+  play();
+  $("#again").onclick = play;
+  stage().querySelector(".pair").addEventListener("click", (e) => {
+    const b = e.target.closest(".opt"); if (!b || stage().querySelector(".right")) return;
+    const chosen = b.dataset.i === "0" ? pair.a : pair.b, right = chosen === target;
+    const rec = st.sounds[pair.id] || { n: 0, ok: 0 }; rec.n++; if (right) rec.ok++; st.sounds[pair.id] = rec;
+    tally.all++; if (right) tally.good++;
+    stage().querySelectorAll(".opt").forEach((o) => { o.classList.add((o.dataset.i === "0" ? pair.a : pair.b) === target ? "right" : "wrong"); o.querySelector(".k").hidden = false; o.dataset.en = (o.dataset.i === "0" ? pair.a : pair.b).en; });
+    if (pair.kind === "pitch") stage().querySelectorAll(".opt").forEach((o) => { const x = o.dataset.i === "0" ? pair.a : pair.b; o.querySelector(".k").textContent = x.kana + "  " + x.pitch.replace(/H/g, "￣").replace(/L/g, "＿"); });
+    $("#after").innerHTML = '<button class="btn" id="hA">' + ICON.play + esc(pair.a.kana) + '</button><button class="btn" id="hB">' + ICON.play + esc(pair.b.kana) + '</button><button class="btn next" id="nx" data-en="Next">' + ICON.next + "</button>";
+    $("#hA").onclick = () => speak(pair.a.say); $("#hB").onclick = () => speak(pair.b.say);
+    $("#nx").onclick = nextStep;
+    save();
+  });
+  st.soundTurn = (st.soundTurn + 1) % SOUNDS.length;
+}
+
+// kana: meet it through a picture word, then pick it out by ear
+function renderKana(s, quizOnly) {
+  const k = byId[s.id];
+  if (!quizOnly && !st.cards[k.id]) {
+    stage().innerHTML = img(k.pic, "big") + '<div class="jp" style="font-size:96px;line-height:1">' + esc(k.kana) + "</div>" +
+      '<div class="jp" data-en="' + esc(k.en) + '">' + esc(k.word) + "</div>" + (st.romaji ? '<div class="ro">' + esc(k.ro) + "</div>" : "") +
+      '<div class="row"><button class="btn play" id="pl">' + ICON.play + '</button><button class="btn next" id="nx" data-en="Next">' + ICON.next + "</button></div>";
+    const play = () => speak(k.say);
+    play(); $("#pl").onclick = play;
+    $("#nx").onclick = () => { st.newKana = (st.newKana || 0) + 1; save(); renderKana(s, true); };
+    return;
+  }
+  const known = KANA.filter((x) => x !== k && (st.cards[x.id] || steps.some((y) => y.id === x.id)));
+  const pool = (known.length >= 2 ? known : KANA.filter((x) => x !== k)).sort(() => Math.random() - 0.5).slice(0, 2);
+  const opts = [k, ...pool].sort(() => Math.random() - 0.5);
+  let misses = 0;
+  stage().innerHTML = img(k.pic, "big") + '<div class="jp">＿' + esc(k.word.slice(1)) + '</div><div class="row"><button class="btn play" id="pl">' + ICON.play + "</button></div>" +
+    '<div class="kopts">' + opts.map((o) => '<button class="opt" data-k="' + esc(o.id) + '">' + esc(o.kana) + "</button>").join("") + '</div><div class="row" id="after"></div>';
+  const play = () => speak(k.say, { vary: true });
+  play(); $("#pl").onclick = play;
+  stage().querySelector(".kopts").addEventListener("click", (e) => {
+    const b = e.target.closest(".opt"); if (!b || stage().querySelector(".opt.right")) return;
+    if (b.dataset.k !== k.id) { b.classList.add("wrong"); misses++; play(); return; }
+    b.classList.add("right");
+    stage().querySelector(".jp").textContent = k.word;
+    speak(k.say);
+    $("#after").innerHTML = '<button class="btn next" id="nx" data-en="Next">' + ICON.next + "</button>";
+    $("#nx").onclick = () => grade(k.id, misses ? 1 : 3);
+  });
+}
+
+// a new phrase: look, listen, say it, see your pitch against the model, then rate yourself
+function phraseCard(p, mode) {
+  const reveal = mode !== "recall";
+  stage().innerHTML = '<div class="pics">' + p.pics.map((x) => img(x, "big")).join("") + "</div>" +
+    '<div id="txt"' + (reveal ? "" : " hidden") + '><div class="jp" data-en="' + esc(p.en) + '">' + esc(p.jp) + "</div>" + (showRo(p.id) ? '<div class="ro">' + esc(p.ro) + "</div>" : "") + "</div>" +
+    (reveal ? "" : '<div class="ask" id="q" data-en="Say it in Japanese">？</div>') +
+    '<div class="row"><button class="btn play" id="pl"' + (reveal ? "" : " hidden") + ' data-en="Listen">' + ICON.play + '</button><button class="btn" id="slow"' + (reveal ? "" : " hidden") + ' data-en="Slowly">' + ICON.slow + '</button>' +
+    '<button class="mic" id="mic" data-en="Tap, say it, tap again">' + ICON.mic + "</button>" +
+    (reveal ? "" : '<button class="btn" id="peek" data-en="Show the answer">' + ICON.eye + "</button>") + "</div>" +
+    '<div class="res" id="res"></div><svg class="pitch" id="pitch" hidden></svg><div class="row" id="mine"></div><div id="gr" style="width:100%"></div>';
+  const play = (rate) => speak(p.say, { rate });
+  const open = () => { $("#txt").hidden = false; $("#pl").hidden = false; $("#slow").hidden = false; if ($("#q")) $("#q").hidden = true; if ($("#peek")) $("#peek").hidden = true; };
+  $("#pl").onclick = () => play(); $("#slow").onclick = () => play(0.7);
+  let sug = 0;
+  const grades = () => { if (mode === "shadow") { $("#gr").innerHTML = '<div class="row"><button class="btn next" id="nx" data-en="Next">' + ICON.next + "</button></div>"; $("#nx").onclick = nextStep; return; }
+    $("#gr").innerHTML = gradeRow(p.id, sug); bindGrades(p.id); };
+  if ($("#peek")) $("#peek").onclick = () => { open(); play(); sug = 1; grades(); };
+  $("#mic").onclick = () => listen($("#mic"), (r) => {
+    const got = r.texts.length ? r.texts.some((t) => heard(p, t)) : null;
+    const res = $("#res");
+    res.className = "res " + (got === true ? "okay" : got === false ? "miss" : "");
+    res.textContent = got === null ? "" : (got ? "○ " : "△ ") + r.texts[0];
+    if (got !== null) res.dataset.en = got ? "The iPhone understood you" : "The iPhone heard something else";
+    open();
+    if (r.f0.some((f) => f > 0)) { $("#pitch").hidden = false; drawPitch($("#pitch"), p.jp, p.pitch, r.f0); $("#pitch").dataset.en = p.pitch ? "Pale band: the model's pitch (high/low per beat). Line: your voice." : "Your voice's pitch (no model for this phrase yet)"; }
+    $("#mine").innerHTML = (r.url ? '<button class="btn" id="me" data-en="Hear yourself">' + ICON.play + "🙂</button>" : "") + '<button class="btn" id="them" data-en="Hear the model">' + ICON.play + "🗣</button>";
+    if (r.url) $("#me").onclick = () => { const a = new Audio(r.url); a.play().catch(() => {}); };
+    $("#them").onclick = () => play();
+    if (mode !== "shadow") play();
+    sug = got === true ? 3 : got === false ? 2 : 0;
+    grades();
+  });
+  if (reveal) setTimeout(() => play(), 250);
+  if (mode === "new") grades();
+}
+function renderPhrase(s) { const p = byId[s.id]; if (!st.cards[p.id]) { st.newPhrases = (st.newPhrases || 0) + 1; tally.fresh.push(p.id); save(); } phraseCard(p, "new"); }
+function renderReview(s) { const x = byId[s.id]; if (x.kana) return renderKana(s, true); phraseCard(x, "recall"); }
+function renderShadow(s) { phraseCard(byId[s.id], "shadow"); }
+
+// ---------- the café: Claude when connected on the Cloudflare site, the script otherwise ----------
+function renderScene() {
+  let turn = 0, misses = 0, slots = {}, history = [], live = !!st.proof && !/github\.io$/.test(location.hostname), busy = false;
+  stage().innerHTML = '<div class="who" id="who"></div><div class="chat" id="chat"></div><div class="props" id="props"></div>' +
+    '<div class="row"><button class="btn" id="help" data-en="Help: hear an answer you could give">' + ICON.help + '</button><button class="mic" id="mic" data-en="Tap, answer, tap again">' + ICON.mic + "</button></div>" +
+    '<form class="type" id="form"><input id="said" enterkeyhint="send" autocomplete="off" placeholder="⌨︎ 🎤" aria-label="Your answer"><button class="btn" data-en="Send">' + ICON.send + "</button></form>" +
+    '<div class="row" id="end"></div>';
+  const who = () => { $("#who").textContent = live ? "✦ Claude" : "📜"; $("#who").dataset.en = live ? "The partner is Claude, live" : "The partner follows a script (Claude isn't connected here)"; };
+  who();
+  const chat = $("#chat");
+  const staffSays = (text, pics, recast) => {
+    const row = document.createElement("div"); row.className = "say";
+    row.innerHTML = img("staff") + '<div class="bub"></div>';
+    const bub = row.querySelector(".bub");
+    if (recast) { const r = document.createElement("div"); r.className = "recast"; r.textContent = recast; r.dataset.en = "Said back the usual way"; bub.append(r); }
+    bub.append(document.createTextNode(text));
+    chat.append(row);
+    $("#props").innerHTML = (pics || []).filter((x) => PICS[x]).map((x) => '<button data-p="' + esc(x) + '">' + '<img class="pic" alt="" src="' + esc(picUrl(x)) + '"></button>').join("");
+    row.scrollIntoView({ block: "end", behavior: "smooth" });
+    history.push({ who: "staff", text: (recast ? recast + " " : "") + text });
+    return speak((recast ? recast + " " : "") + text, { voice: voices[1] || voices[0] });
+  };
+  const meSays = (text) => { const d = document.createElement("div"); d.className = "me"; d.textContent = text; chat.append(d); history.push({ who: "me", text }); };
+  // tapping a prop says its word: help without English
+  $("#props").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (!b) return; const p = PHRASES.find((x) => x.pics[0] === b.dataset.p) || SOUNDS.flatMap((x) => [x.a, x.b]).find((x) => x.pic === b.dataset.p); if (p) speak(p.say || p.jp); });
+  const finish = () => {
+    st.scenes.cafe = (st.scenes.cafe || 0) + 1; save();
+    $("#end").innerHTML = '<div class="done">◎</div><button class="btn next" id="nx" data-en="Next">' + ICON.next + "</button>";
+    $("#nx").onclick = nextStep; $("#mic").disabled = true;
+  };
+  const scripted = (said) => {
+    const t = CAFE[turn], a = answer(t, said);
+    if (!a) {
+      misses++;
+      if (misses >= 2) { const p = byId[t.want[0]]; staffSays("……" + p.jp + "？", p.pics); misses = 0; }
+      else staffSays(t.retry || t.say.replace(/\{\w+\}/g, ""), t.pics);
+      return;
+    }
+    misses = 0;
+    if (t.slot) slots[t.slot] = a.id;
+    turn++;
+    const n = CAFE[turn];
+    staffSays(fill(n.say, slots), n.pics, a.recast).then(() => { if (n.end) finish(); });
+  };
+  const askClaude = async (said) => {
+    if ((st.claudeTurns || 0) >= 80) throw new Error("daily limit");
+    const known = PHRASES.filter((p) => st.cards[p.id]).map((p) => p.jp);
+    const body = JSON.stringify({ scene: "cafe", said, history: history.slice(-12), known, pics: Object.keys(PICS) });
+    const t = String(Math.floor(Date.now() / 1000));
+    const key = await crypto.subtle.importKey("raw", unhex(st.proof), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t + "\n/api/hanasu\n" + body)));
+    const r = await fetch("/api/hanasu", { method: "POST", headers: { "Content-Type": "application/json", "X-Radar-Time": t, "X-Radar-Sig": sig }, body });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    st.claudeTurns = (st.claudeTurns || 0) + 1; save();
+    return r.json();
+  };
+  const handle = async (said) => {
+    said = String(said || "").trim().slice(0, 120);
+    if (!said || busy || $("#mic").disabled) return;
+    busy = true; meSays(said);
+    try {
+      if (live) {
+        try {
+          const j = await askClaude(said);
+          await staffSays(String(j.say || "").slice(0, 160), Array.isArray(j.pics) ? j.pics : [], String(j.recast || "").slice(0, 120));
+          if (j.done || history.length > 24) finish();
+          return;
+        } catch (e) { live = false; who(); turn = Math.min(turn, 1); }
+      }
+      scripted(said);
+    } finally { busy = false; }
+  };
+  $("#mic").onclick = () => listen($("#mic"), (r) => { if (r.texts.length) { const t = r.texts.find((x) => CAFE[turn] && answer(CAFE[turn], x)) || r.texts[0]; handle(t); } else $("#said").focus(); });
+  $("#form").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#said").value; $("#said").value = ""; handle(v); });
+  $("#help").onclick = () => { const t = CAFE[Math.min(turn, CAFE.length - 1)]; const p = byId[t.want[0]]; if (p) { speak(p.say); showToast("🗣 " + p.jp); } };
+  staffSays(CAFE[0].say, CAFE[0].pics);
+}
+
+function renderDone() {
+  $("#barI").style.width = "100%";
+  stage().innerHTML = '<div class="done">◎</div><div class="jp" data-en="Well done">おつかれさま！</div>' +
+    '<div class="ask" data-en="' + tally.good + " of " + tally.all + ' right">○ ' + tally.good + " / " + tally.all + "</div>" +
+    '<div class="pics">' + tally.fresh.map((id) => img(byId[id].pics[0], "")).join("").replace(/class="ph "/g, 'class="ph" style="width:64px;height:64px"') + "</div>" +
+    '<button class="btn next" id="nx" data-en="Back home">' + ICON.next + "</button>";
+  $("#nx").onclick = home;
+}
+
+renderHome();
+}
+</script>
+</body></html>
