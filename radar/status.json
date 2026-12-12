@@ -37,6 +37,13 @@
   }
  },
  "quality": {
+  "bucket": [
+   {
+    "added": 0,
+    "at": "2026-12-12",
+    "ok": false
+   }
+  ],
   "courses": [
    {
     "added": 6,
@@ -93,7 +100,8 @@
  "spent": 1.491,
  "tasks": {
   "bucket": {
-   "at": "2026-12-10T00:13:01Z",
+   "added": 0,
+   "at": "2026-12-12T02:36:50Z",
    "cost": 0.0,
    "result": "failed"
   },
@@ -144,5 +152,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-12T00:50:16Z"
+ "updated": "2026-12-12T02:36:50Z"
 }
