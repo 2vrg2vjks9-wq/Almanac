@@ -19,7 +19,7 @@ const PICS = {
   give: "handing something over", yum: "delicious", maru: "yes / correct", batsu: "no / wrong", wave: "hello", bow: "thank you (bowing)",
   please: "please", hand: "excuse me (raising a hand)", onigiri: "rice ball", candy: "candy", beer: "beer", chopsticks: "chopsticks",
   rain: "rain", umbrella: "umbrella", dog: "dog", child: "child", house: "house", station: "station", sea: "sea", tree: "tree",
-  shoe: "shoes", bug: "caterpillar", building: "building", bridge: "bridge", woman: "woman", grandma: "grandmother", no: "no (gesture)", talk: "talking",
+  shoe: "shoes", bug: "caterpillar", building: "building", bridge: "bridge", woman: "woman", grandma: "grandmother"
 };
 
 export async function onRequestPost({ request, env }) {
