@@ -44,6 +44,13 @@
     "ok": false
    }
   ],
+  "concerts": [
+   {
+    "added": 0,
+    "at": "2026-12-12",
+    "ok": false
+   }
+  ],
   "courses": [
    {
     "added": 6,
@@ -106,7 +113,8 @@
    "result": "failed"
   },
   "concerts": {
-   "at": "2026-12-10T23:26:50Z",
+   "added": 0,
+   "at": "2026-12-12T09:07:20Z",
    "cost": 0.0,
    "result": "failed"
   },
@@ -152,5 +160,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-12T02:36:50Z"
+ "updated": "2026-12-12T09:07:20Z"
 }
