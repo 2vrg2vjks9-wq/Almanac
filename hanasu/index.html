@@ -229,23 +229,56 @@ function loadVoices() {
 }
 if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
 let lastVoice = null;
+const broken = new Set(); // voices iOS lists but that never start speaking
+// iPhone: "playback" plays through the speaker even with the silent switch on; the mic needs "play-and-record",
+// which sends sound to the quiet earpiece, so switch back as soon as the mic is off (Safari 17+, ignored elsewhere).
+const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* older Safari */ } };
+session("playback");
+// iPhone only lets a page speak once speech has started inside a tap: start a silent one on the first touch.
+let unlocked = false;
+const unlock = () => {
+  if (unlocked || !synth) return; unlocked = true;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "ja-JP"; synth.speak(u); } catch (e) { /* ignore */ }
+};
+document.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+document.addEventListener("touchend", unlock, { capture: true, passive: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && synth) { session("playback"); try { synth.resume(); } catch (e) { /* ignore */ } } });
+let speakId = 0, quietTold = false;
 function speak(text, opt = {}) {
   return new Promise((done) => {
     if (!synth) return done();
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ja-JP";
-    let v = voices.find((x) => x.name === st.voice);
+    const id = ++speakId;
+    unlock(); session("playback");
+    let v = voices.find((x) => x.name === st.voice && !broken.has(x));
     let rate = opt.rate || 0.95;
-    if (!v && voices.length) {
-      if (opt.vary) { const pool = voices.length > 1 ? voices.filter((x) => x !== lastVoice) : voices; v = pool[Math.floor(Math.random() * pool.length)]; rate = opt.rate || 0.82 + Math.random() * 0.25; }
-      else v = opt.voice || voices[0];
+    const ok = voices.filter((x) => !broken.has(x));
+    if (!v && ok.length) {
+      if (opt.vary) { const pool = ok.length > 1 ? ok.filter((x) => x !== lastVoice) : ok; v = pool[Math.floor(Math.random() * pool.length)]; rate = opt.rate || 0.82 + Math.random() * 0.25; }
+      else v = opt.voice && !broken.has(opt.voice) ? opt.voice : ok[0];
     }
-    if (v) { u.voice = v; lastVoice = v; }
-    u.rate = rate;
-    u.onend = u.onerror = () => done();
-    synth.speak(u);
-    setTimeout(done, 9000);
+    let finished = false;
+    const end = () => { if (!finished) { finished = true; done(); } };
+    const go = (voice, retry) => {
+      if (id !== speakId) return end();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP"; u.rate = rate;
+      if (voice) { u.voice = voice; lastVoice = voice; }
+      let started = false;
+      u.onstart = () => { started = true; };
+      u.onend = u.onerror = () => { if (started || !retry) end(); };
+      try { synth.resume(); } catch (e) { /* ignore */ }
+      synth.speak(u);
+      // a voice that hasn't started after 1.5 s is treated as broken: try once more with the phone's own Japanese voice
+      setTimeout(() => {
+        if (started || finished || id !== speakId) return;
+        if (retry) { if (voice) broken.add(voice); synth.cancel(); setTimeout(() => go(null, false), 80); }
+        else { end(); if (!quietTold) { quietTold = true; showToast("おと × ・ せってい → こえ"); } }
+      }, 1500);
+      setTimeout(end, 12000);
+    };
+    // iPhone drops an utterance queued straight after cancel(), so wait a moment when something was playing
+    if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(() => go(v, true), 80); }
+    else go(v, true);
   });
 }
 
@@ -280,6 +313,7 @@ async function listen(btn, onDone) {
     try { mr && mr.state !== "inactive" && mr.stop(); } catch (e) { /* ignore */ }
     setTimeout(() => {
       try { stream && stream.getTracks().forEach((t) => t.stop()); ctx && ctx.close(); } catch (e) { /* ignore */ }
+      session("playback");
       if (chunks.length) res.url = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || "audio/mp4" }));
       btn.classList.remove("on"); micOn = null; onDone(res);
     }, 450);
@@ -296,8 +330,9 @@ async function listen(btn, onDone) {
     } catch (e) { rec = null; }
   }
   try {
+    session("play-and-record");
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
-    if (ended) { stream.getTracks().forEach((t) => t.stop()); return; }
+    if (ended) { stream.getTracks().forEach((t) => t.stop()); session("playback"); return; }
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const an = ctx.createAnalyser(); an.fftSize = 2048;
     ctx.createMediaStreamSource(stream).connect(an);

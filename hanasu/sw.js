@@ -1,7 +1,7 @@
 // Keeps Hanasu working offline. Page first from the network, cached copy when offline.
 // Only real answers are stored: a Cloudflare Access login redirect never replaces a cached file.
 // Only this site's own files and Google Fonts are cached; /api/ (the Claude partner) never is.
-const CACHE='hanasu-v4';
+const CACHE='hanasu-v5';
 const FILES=['./','index.html','core.js','icon-180.png','manifest.webmanifest','img/batsu.jpg','img/beer.jpg','img/bow.jpg','img/bridge.jpg','img/bug.jpg','img/building.jpg','img/candy.jpg','img/child.jpg','img/chopsticks.jpg','img/coffee.jpg','img/dog.jpg','img/give.jpg','img/grandma.jpg','img/hand.jpg','img/hot.jpg','img/house.jpg','img/ice.jpg','img/maru.jpg','img/onigiri.jpg','img/please.jpg','img/rain.jpg','img/sea.jpg','img/shoe.jpg','img/staff.jpg','img/station.jpg','img/tea.jpg','img/tree.jpg','img/umbrella.jpg','img/water.jpg','img/wave.jpg','img/woman.jpg','img/yum.jpg','img/credits.json'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('hanasu-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
