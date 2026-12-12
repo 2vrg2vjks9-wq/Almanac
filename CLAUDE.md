@@ -1,6 +1,6 @@
 # Almanac
 
-GitHub Pages site (served from `main`) with the owner's home-screen apps: `radar/`, `polder/`, `fuerteventura/`, `nakasendo/`, `curiosity/`, `enso/`, `proxima/`, `loam/`, `commons/`, `casaviento/`.
+GitHub Pages site (served from `main`) with the owner's home-screen apps: `radar/`, `polder/`, `fuerteventura/`, `nakasendo/`, `curiosity/`, `enso/`, `proxima/`, `loam/`, `commons/`, `casaviento/`, `hanasu/`.
 
 ## Safety check — required for every app, every change
 
@@ -32,6 +32,8 @@ Fix what you find in the same change and mention it in the report.
 - Polder, Nakasendō and Fuerteventura have no artifact source: edit `<app>/index.html` directly, run the safety check, then commit and push.
 - Casa Viento (`casaviento/`) is a holiday-home calculator: edit `casaviento/index.html` directly (no artifact). Spot data lives in the `D` array (price per m², AirROI rental figures, rules, flight), each with dated sources in `S`; when refreshing figures, update the source label date too. Wind, temperature, rain and swell are computed on the phone from Open-Meteo archive/marine data (2023–2025) and cached in `casa-viento-clim-v1`; settings in `casa-viento-v1`. Bump `CACHE` in `casaviento/sw.js` if the offline file list changes.
 - Fuerteventura (`fuerteventura/`) was built from the Polder template. Fact ids are array positions stored in readers' kept/seen lists: append new facts at the end of `FACTS`, never insert or reorder. Its "Things to do" list (`TODO`, filtered by the area chip, "done" marks stored by array position) is append-only too. Its storage keys start with `fuerte-almanac-`; bump `CACHE` in `fuerteventura/sw.js` when it changes.
+
+- Hanasu (`hanasu/`) is a speaking-first Japanese course (no artifact: a Claude artifact can't use the iPhone microphone). Edit `hanasu/index.html` (UI) and `hanasu/core.js` (content, FSRS-5 scheduling, planner, scripted café) directly, then run `node hanasu/tools/test.mjs` and the safety check. Design rules from the owner: no English on screen (only the long-press `data-en` hint, counted in `hints`), meaning through real photos, never emoji (from Open Images, CC BY 2.0 Flickr photos, cropped to 480 px squares in `hanasu/img/<key>.jpg`, each credited in `hanasu/img/credits.json`, which settings lists; add new ones there and to `PICS`), hearing drills in many voices, kana first and kanji later. Ids are stable strings stored in `hanasu-v1` progress: never rename or reuse one; give `pitch` (H/L per mora) only when certain. The café partner is Claude via `functions/api/hanasu.js` (Haiku, signed with the proof key from Radar's passphrase; only on the Cloudflare site), the script otherwise. Bump `CACHE` in `hanasu/sw.js` and add new pictures to its list when files change.
 
 ## Apps published from Claude artifacts
 
