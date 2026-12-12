@@ -165,14 +165,14 @@ dialog h2{margin:0 0 14px;font-size:25px;font-weight:600;letter-spacing:.06em}
 
 <dialog id="setD">
   <h2 data-en="Settings">せってい</h2>
-  <div class="field"><label for="voiceS" data-en="Voice. “Many voices” changes voice and speed each time, which trains your ear (high-variability training).">こえ</label><select id="voiceS"></select></div>
+  <div class="field"><label for="voiceS" data-en="Voice. “Many voices” changes voice and speed in the hearing drills, which trains your ear (high-variability training); phrases use メイ.">こえ</label><select id="voiceS"></select></div>
   <div class="field"><label for="romaS" data-en="Rōmaji under new words, fading after three good reviews">ローマじ</label><select id="romaS"><option value="1">あり</option><option value="0">なし</option></select></div>
   <div class="field"><label for="passI" data-en="Conversation partner (Claude): type Radar's passphrase once. Only a signing key is kept on this phone; it can't open Radar's data.">はなしあいて（Claude）</label>
     <input id="passI" type="password" autocomplete="off" placeholder="Radar">
     <button class="btn" id="passB" data-en="Connect">つなぐ</button>
     <div class="note" id="passN"></div></div>
   <p class="note" id="hintN"></p>
-  <details class="note"><summary data-en="Photo credits">しゃしん ©</summary><ul class="credits" id="credL"></ul></details>
+  <details class="note"><summary data-en="Photo and voice credits">しゃしん・こえ ©</summary><ul class="credits" id="credL"></ul></details>
   <p class="note" data-en="Your speech is turned into text by the iPhone's speech recognition (Apple; often on the phone). Recordings of your voice stay on this phone and are not saved. In the café scene, with the partner connected, what you say there is sent to Claude through this site's server. Nothing else leaves the phone.">こえ → iPhone ・ かいわ → Claude</p>
   <button class="btn next" id="setClose" data-en="Close">とじる</button>
 </dialog>
@@ -218,68 +218,96 @@ document.addEventListener("click", (e) => { if (pressed) { e.stopPropagation(); 
 document.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-en]")) e.preventDefault(); });
 
 // ---------- voices (many voices and speeds = high-variability training) ----------
+// Fixed lines play from bundled clips (snd/, five Open JTalk voices): plain audio files play reliably in an
+// iPhone home-screen app, where the browser's own speech often stays silent. Only text that can't be recorded
+// ahead (Claude's replies in the café) uses the browser's speech, and the text is always on screen as well.
+const VOICE_NAMES = ["メイ", "タクミ", "メイ ②", "タクミ ②", "メイ ③"];
+const STAFF = 1;
+let clips = null;
+const clipsReady = fetch("snd/index.json").then((r) => r.json()).then((j) => { clips = j.clips || {}; }).catch(() => { clips = {}; });
+const player = new Audio();
+player.preload = "auto";
 let voices = [];
 const synth = window.speechSynthesis;
 function loadVoices() {
-  if (!synth) return;
-  voices = synth.getVoices().filter((v) => /^ja/i.test(v.lang));
+  if (synth) voices = synth.getVoices().filter((v) => /^ja/i.test(v.lang));
   const sel = $("#voiceS");
-  sel.innerHTML = '<option value="*">いろいろ</option>' + voices.map((v) => '<option value="' + esc(v.name) + '">' + esc(v.name) + "</option>").join("");
-  sel.value = voices.some((v) => v.name === st.voice) ? st.voice : "*";
+  sel.innerHTML = '<option value="*">いろいろ</option>' + VOICE_NAMES.map((n, i) => '<option value="' + i + '">' + esc(n) + "</option>").join("");
+  sel.value = /^[0-4]$/.test(st.voice) ? st.voice : "*";
 }
-if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
-let lastVoice = null;
-const broken = new Set(); // voices iOS lists but that never start speaking
+loadVoices();
+if (synth) synth.addEventListener?.("voiceschanged", loadVoices);
 // iPhone: "playback" plays through the speaker even with the silent switch on; the mic needs "play-and-record",
 // which sends sound to the quiet earpiece, so switch back as soon as the mic is off (Safari 17+, ignored elsewhere).
 const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* older Safari */ } };
 session("playback");
-// iPhone only lets a page speak once speech has started inside a tap: start a silent one on the first touch.
-let unlocked = false;
+// iPhone only lets a page play sound that a tap started; after that the same audio element may play freely.
+let unlocked = false, playing = 0;
 const unlock = () => {
-  if (unlocked || !synth) return; unlocked = true;
-  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "ja-JP"; synth.speak(u); } catch (e) { /* ignore */ }
+  if (unlocked) return; unlocked = true;
+  const mine = playing;
+  try {
+    player.muted = true; player.src = "snd/" + Object.values(clips || {})[0]?.[0] + "-0.m4a";
+    player.play().then(() => { if (playing === mine) { player.pause(); } player.muted = false; }).catch(() => { player.muted = false; });
+  } catch (e) { player.muted = false; }
+  try { if (synth) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "ja-JP"; synth.speak(u); } } catch (e) { /* ignore */ }
 };
 document.addEventListener("pointerdown", unlock, { capture: true, passive: true });
 document.addEventListener("touchend", unlock, { capture: true, passive: true });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && synth) { session("playback"); try { synth.resume(); } catch (e) { /* ignore */ } } });
-let speakId = 0, quietTold = false;
-function speak(text, opt = {}) {
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { session("playback"); try { synth && synth.resume(); } catch (e) { /* ignore */ } } });
+
+let lastVoice = -1, speakId = 0;
+const stopSound = () => { speakId++; try { player.pause(); } catch (e) { /* ignore */ } if (synth && (synth.speaking || synth.pending)) synth.cancel(); };
+function pickVoice(have, opt) {
+  if (opt.staff && have.includes(STAFF)) return STAFF;
+  if (/^[0-4]$/.test(st.voice) && have.includes(+st.voice)) return +st.voice;
+  if (opt.vary && have.length > 1) { const pool = have.filter((v) => v !== lastVoice); return pool[Math.floor(Math.random() * pool.length)]; }
+  return have[0];
+}
+function playClip(text, opt, id) {
+  const c = clips && clips[text];
+  if (!c) return null;
+  const v = pickVoice(c[1], opt); lastVoice = v;
+  const rate = opt.rate || (opt.vary && st.voice === "*" ? 0.88 + Math.random() * 0.2 : 1);
   return new Promise((done) => {
-    if (!synth) return done();
-    const id = ++speakId;
-    unlock(); session("playback");
-    let v = voices.find((x) => x.name === st.voice && !broken.has(x));
-    let rate = opt.rate || 0.95;
-    const ok = voices.filter((x) => !broken.has(x));
-    if (!v && ok.length) {
-      if (opt.vary) { const pool = ok.length > 1 ? ok.filter((x) => x !== lastVoice) : ok; v = pool[Math.floor(Math.random() * pool.length)]; rate = opt.rate || 0.82 + Math.random() * 0.25; }
-      else v = opt.voice && !broken.has(opt.voice) ? opt.voice : ok[0];
-    }
-    let finished = false;
-    const end = () => { if (!finished) { finished = true; done(); } };
-    const go = (voice, retry) => {
-      if (id !== speakId) return end();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "ja-JP"; u.rate = rate;
-      if (voice) { u.voice = voice; lastVoice = voice; }
-      let started = false;
-      u.onstart = () => { started = true; };
-      u.onend = u.onerror = () => { if (started || !retry) end(); };
-      try { synth.resume(); } catch (e) { /* ignore */ }
-      synth.speak(u);
-      // a voice that hasn't started after 1.5 s is treated as broken: try once more with the phone's own Japanese voice
-      setTimeout(() => {
-        if (started || finished || id !== speakId) return;
-        if (retry) { if (voice) broken.add(voice); synth.cancel(); setTimeout(() => go(null, false), 80); }
-        else { end(); if (!quietTold) { quietTold = true; showToast("おと × ・ せってい → こえ"); } }
-      }, 1500);
-      setTimeout(end, 12000);
-    };
-    // iPhone drops an utterance queued straight after cancel(), so wait a moment when something was playing
-    if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(() => go(v, true), 80); }
-    else go(v, true);
+    if (id !== speakId) return done();
+    playing++;
+    session("playback");
+    player.muted = false;
+    player.src = "snd/" + c[0] + "-" + v + ".m4a";
+    player.playbackRate = rate; player.defaultPlaybackRate = rate;
+    try { player.preservesPitch = true; } catch (e) { /* ignore */ }
+    const fin = () => { player.onended = player.onerror = null; clearTimeout(t); done(); };
+    player.onended = player.onerror = fin;
+    const t = setTimeout(fin, 15000);
+    player.play().catch(() => { fin(); if (!speak.told) { speak.told = true; showToast("おと ×"); } });
   });
+}
+function sayAloud(text, opt, id) {
+  // browser speech, only for lines without a clip
+  return new Promise((done) => {
+    if (!synth || id !== speakId) return done();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP"; u.rate = opt.rate || 0.95;
+    if (voices.length) u.voice = voices[0];
+    let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
+    u.onend = u.onerror = end;
+    try { synth.resume(); } catch (e) { /* ignore */ }
+    synth.speak(u);
+    setTimeout(end, 12000);
+  });
+}
+// speak(text or [texts], {vary, rate, staff}): resolves when done
+async function speak(texts, opt = {}) {
+  stopSound();
+  const id = speakId;
+  unlock();
+  if (!clips) await clipsReady;
+  for (const text of [].concat(texts).filter(Boolean)) {
+    if (id !== speakId) return;
+    const p = playClip(text, opt, id);
+    await (p || sayAloud(text, opt, id));
+  }
 }
 
 // ---------- microphone: speech recognition + pitch line + recording, all optional ----------
@@ -303,7 +331,7 @@ function pitchOf(buf, rate) {
 let micOn = null;
 async function listen(btn, onDone) {
   if (micOn) { micOn.stop(); return; }
-  if (synth) synth.cancel();
+  stopSound();
   const res = { texts: [], f0: [], url: "" };
   let rec = null, stream = null, ctx = null, mr = null, chunks = [], raf = 0, ended = false;
   const finish = () => {
@@ -418,7 +446,7 @@ async function loadCredits() {
   } catch (e) { /* offline before the first visit */ }
 }
 $("#setClose").onclick = () => $("#setD").close();
-$("#voiceS").onchange = (e) => { st.voice = e.target.value; save(); speak("こんにちは"); };
+$("#voiceS").onchange = (e) => { st.voice = e.target.value; save(); speak("こんにちは", { vary: true }); };
 $("#romaS").onchange = (e) => { st.romaji = e.target.value === "1"; save(); };
 const hex = (u) => Array.from(new Uint8Array(u), (c) => c.toString(16).padStart(2, "0")).join("");
 const unhex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
@@ -450,7 +478,7 @@ $("#go").onclick = () => {
   if (!steps.length) { showToast("◎"); return; }
   $("#home").hidden = true; $("#run").hidden = false; show();
 };
-$("#quit").onclick = () => { if (micOn) micOn.stop(); if (synth) synth.cancel(); home(); };
+$("#quit").onclick = () => { if (micOn) micOn.stop(); stopSound(); home(); };
 function home() { $("#run").hidden = true; $("#home").hidden = false; renderHome(); }
 function nextStep() { at++; show(); }
 function show() {
@@ -593,7 +621,7 @@ function renderScene() {
     $("#props").innerHTML = (pics || []).filter((x) => PICS[x]).map((x) => '<button data-p="' + esc(x) + '">' + '<img class="pic" alt="" src="' + esc(picUrl(x)) + '"></button>').join("");
     row.scrollIntoView({ block: "end", behavior: "smooth" });
     history.push({ who: "staff", text: (recast ? recast + " " : "") + text });
-    return speak((recast ? recast + " " : "") + text, { voice: voices[1] || voices[0] });
+    return speak(recast ? [recast, text] : text, { staff: true });
   };
   const meSays = (text) => { const d = document.createElement("div"); d.className = "me"; d.textContent = text; chat.append(d); history.push({ who: "me", text }); };
   // tapping a prop says its word: help without English

@@ -222,5 +222,26 @@
   "author": "Category5 TV",
   "license": "CC BY 2.0",
   "page": "https://www.flickr.com/photos/category5tv/6840838539"
+ },
+ {
+  "file": "voice:mei",
+  "title": "HTS Voice “Mei” (voices メイ)",
+  "author": "Nagoya Institute of Technology, MMDAgent Project",
+  "license": "CC BY 3.0",
+  "page": "https://www.mmdagent.jp/"
+ },
+ {
+  "file": "voice:takumi",
+  "title": "HTS Voice “Takumi” (voices タクミ)",
+  "author": "Nagoya Institute of Technology, MMDAgent Project",
+  "license": "CC BY 3.0",
+  "page": "https://www.mmdagent.jp/"
+ },
+ {
+  "file": "voice:openjtalk",
+  "title": "Open JTalk (speech synthesis)",
+  "author": "Nagoya Institute of Technology",
+  "license": "Modified BSD",
+  "page": "https://open-jtalk.sourceforge.net/"
  }
 ]

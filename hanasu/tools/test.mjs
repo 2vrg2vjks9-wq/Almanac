@@ -62,5 +62,17 @@ ok(!H.cando({ cards: all })[2].done && H.cando({ cards: all, scenes: { cafe: 1 }
 const credits = JSON.parse(readFileSync(join(dir, "img", "credits.json"), "utf8"));
 new Set(Object.values(H.PICS)).forEach((f) => { const c = credits.find((x) => x.file === f + ".jpg"); ok(c && /^(cc0|public domain|pd|cc by)/i.test(c.license) && /^https:/.test(c.page), "credit for " + f); });
 
+// every line the app speaks has bundled clips, in the voices it needs, and each file exists
+{
+  const idx = JSON.parse(readFileSync(join(dir, "snd", "index.json"), "utf8"));
+  H.spokenLines().forEach(({ text, set }) => {
+    const c = idx.clips[text];
+    ok(c, "no clip for " + text + " (run hanasu/tools/voices.py)");
+    if (!c) return;
+    ok(set === "all" ? c[1].length === idx.voices.length : c[1].includes(1), "wrong voices for " + text);
+    c[1].forEach((v) => ok(existsSync(join(dir, "snd", c[0] + "-" + v + ".m4a")), "missing file for " + text));
+  });
+}
 console.log(fails ? fails + " failed" : "all Hanasu checks passed");
 process.exit(fails ? 1 : 0);
+

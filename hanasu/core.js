@@ -199,3 +199,28 @@ export function answer(turn, said) {
   }
   return null;
 }
+
+// Every fixed line the app speaks, so each has bundled audio (hanasu/snd, made by tools/voices.py).
+// "all": five voices (hearing variety); "staff": the café staff's voice only.
+export function spokenLines() {
+  const out = new Map();
+  const add = (text, set) => { if (text && !out.has(text)) out.set(text, set); };
+  SOUNDS.forEach((s) => { add(s.a.say, "all"); add(s.b.say, "all"); });
+  KANA.forEach((k) => add(k.say, "all"));
+  PHRASES.forEach((p) => add(p.say, "all"));
+  const slotIds = {};
+  CAFE.forEach((t) => { if (t.slot) slotIds[t.slot] = t.want; });
+  const combos = [{}];
+  for (const [slot, ids] of Object.entries(slotIds)) {
+    const next = [];
+    combos.forEach((c) => ids.forEach((id) => next.push({ ...c, [slot]: id })));
+    combos.push(...next);
+  }
+  CAFE.forEach((t) => {
+    combos.forEach((c) => { if ((t.say.match(/\{(\w+)\}/g) || []).every((m) => c[m.slice(1, -1)])) add(fill(t.say, c), "staff"); });
+    add(t.retry, "staff");
+    if (t.want.length) add("……" + byId[t.want[0]].jp + "？", "staff");
+    if (t.slot === "drink") t.want.forEach((id) => add(byId[id].jp + "をください、ですね。", "staff"));
+  });
+  return [...out].map(([text, set]) => ({ text, set }));
+}
