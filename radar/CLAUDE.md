@@ -117,7 +117,7 @@ of signal (a count, dot or badge), add it to the audit.
   radar-around (last Around me result), radar-scout (last city sent), radar-key (vault key), radar-locked,
   radar-do (Do answers), radar-do-view (Do filters), radar-picks, radar-gear-hidden, radar-work (Work tracker),
   radar-settings, radar-more (instant ideas), radar-pane (Discover pane), radar-bucket-edits, radar-follow,
-  radar-wind-place, radar-watch, radar-places, radar-wanted-edits, radar-work-seen, radar-scout-wx, radar-scout-hidden, radar-scout-sea, radar-companies, radar-go-seen, radar-ad-votes, radar-backup-at, radar-backup-sent, radar-restore-offered, radar-watch-hidden, radar-wx, radar-seen, radar-seen-start, radar-seen-out, radar-seen-sent, radar-seen-synced, radar-watch-check.
+  radar-wind-place, radar-watch, radar-places, radar-wanted-edits, radar-work-seen, radar-scout-wx, radar-scout-hidden, radar-scout-sea, radar-companies, radar-go-seen, radar-ad-votes, radar-backup-at, radar-backup-sent, radar-restore-offered, radar-watch-hidden, radar-wx, radar-music, radar-seen, radar-seen-start, radar-seen-out, radar-seen-sent, radar-seen-synced, radar-watch-check.
   sessionStorage: radar-reload-for.
 - **Notes to Claude** (`js/notes.js`): add interest (`radar-interest`), bucket wish (`radar-bucket`), reactions
   (`radar-feedback`), city to research (`radar-location`, title `I'm in <city, country> until <YYYY-MM-DD>`).
@@ -472,3 +472,11 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   sheets and while an Undo notice shows, and goes once everything is seen. Tab numbers, You's dots, Today's line and
   the pill all count the same way (`unseenIn`/`newRowsIn` with `reachable`): one per thing, never rows in the hidden
   Tune boxes or under a hidden block (a hidden Discover pane still counts).
+- **Sounds like your artists** (You, `js/music.js`, the owner's wish of 12 Dec): suggestions built on the followed artists,
+  kept apart from them (own section under Bucket list, "Suggested" amber tag on every row, never an artist already
+  followed). `interests.suggestions.music` {at, items: [{id "m-…", name, about, url, handpan?, based, shows: [{date,
+  city, venue, url}], found}]}, filled by `MUSIC_RULES` in the concerts task: 5 new a week, 1–2 handpan or sound-bath
+  players, nearby shows (NL/BE/DE, 4 months), at most 25 kept. Follow (adds to your artists via `followName`, starts a
+  concert check), thumbs up ("more like this") and Not for me (hidden, Undo) are kept in `radar-music` and travel in
+  radar-track as `music` [{id, name, v: 2 | 1 | 0 | -1}] → `interests.musicFeedback` (last 120). Rows are fresh-tracked
+  as `m:<id>` (kind music) and count toward the You number; jump button "Music".

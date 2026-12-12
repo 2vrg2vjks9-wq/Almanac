@@ -340,7 +340,18 @@ HANDPAN_RULES = ("- Handpan and hang: also look for live handpan/hang music: con
                  "  interests.handpan.sources [{name, url}] (at most 20) and open those first. Aim for 2 to 4 live items.\n"
                  "  Name a new handpan show in your final message only when it's within about 80 km of where the owner is\n"
                  "  (Den Haag, or the focus place) and its tickets or places are limited, with its [id].\n")
-EXTRA["concerts"] = CONCERT_RULES + HANDPAN_RULES
+# You › Sounds like your artists (the owner's wish of 12 Dec): suggestions built on the followed artists.
+MUSIC_RULES = ("- Music suggestions: keep interests.suggestions.music = {at, items: [...]}. Each run add 5 new artists the owner\n"
+               "  doesn't follow yet (not in interests.artists or concertAlerts.artists) who fit the artists they follow;\n"
+               "  1 or 2 of the 5 are handpan, hang or sound-bath players (handpan: true). Learn from\n"
+               "  interests.musicFeedback (v 2 = followed, 1 = more like this, -1 = not for me: never suggest those again or\n"
+               "  close look-alikes). Each item: id (\"m-\" + short slug, never reused), name, about (one line: their sound and\n"
+               "  where they're from), url (their own site, Bandcamp or a streaming artist page you opened), handpan?,\n"
+               "  based (names of followed artists it builds on), shows ([{date, city, venue, url}], up to 3 upcoming in\n"
+               "  the Netherlands, Belgium or Germany in the next 4 months, only ones you found), found = today.\n"
+               "  Refresh shows of items you keep; drop items older than 8 weeks without a like, keep at most 25.\n"
+               "  Don't name suggestions in your final message unless one plays within 80 km soon.\n")
+EXTRA["concerts"] = CONCERT_RULES + HANDPAN_RULES + MUSIC_RULES
 EXTRA["inbox"] += ("- A city note (radar-location): also look for handpan/hang concerts, sound baths and gatherings there during the\n"
                    "  stay (theme \"handpan\", rules as in the concerts task).\n")
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
@@ -1572,6 +1583,14 @@ def apply():
                     apply_companies(it, j["companies"])
                 if isinstance(j.get("adFeedback"), list):
                     apply_ad_feedback(it, j["adFeedback"])
+                if isinstance(j.get("music"), list):  # You › Sounds like your artists: follow 2, like 1, not for me -1
+                    fb = it.get("musicFeedback") if isinstance(it.get("musicFeedback"), list) else []
+                    for x in j["music"][:60]:
+                        if isinstance(x, dict) and x.get("id") and x.get("v") in (-1, 0, 1, 2):
+                            fb = [y for y in fb if y.get("id") != str(x["id"])[:90]]
+                            if x["v"]:
+                                fb.append({"id": str(x["id"])[:90], "name": str(x.get("name") or "")[:80], "v": x["v"], "at": datetime.date.today().isoformat()})
+                    it["musicFeedback"] = fb[-120:]
                 if isinstance(j.get("dead"), list):  # "Link doesn't work" in the details sheet
                     for d in j["dead"][:50]:
                         if isinstance(d, dict):

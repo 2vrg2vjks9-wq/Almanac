@@ -253,6 +253,15 @@ function drawFollow() {
 function concertCheck(n) {
   note("Concert check: " + n, "Please check concerts for this artist now and alert me about shows: " + n, "radar-interest", "");
 }
+// for music.js: who you follow (suggestions never repeat them) and Follow on a suggestion
+export const followedNames = () => artists().map((a) => a.name);
+export function followName(n) {
+  S.follow.remove = S.follow.remove.filter((x) => x.toLowerCase() !== n.toLowerCase());
+  if (!S.follow.add.includes(n)) S.follow.add.push(n);
+  save("follow");
+  followChange({ add: [n] }, "Following " + n + ". It's under Tune › Following now, and Radar checks their shows.");
+  concertCheck(n);
+}
 function followArtist() {
   compose({
     title: "Follow an artist", intro: "Radar watches for their concerts nearby and new releases, and alerts you when they announce a show.",

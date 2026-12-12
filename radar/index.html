@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,0..100;1,9..144,400,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <!-- Bump on every change. Older copies of the app compare this line with the live page and reload. -->
-<script>var APP_VERSION="2026-12-11g";</script>
+<script>var APP_VERSION="2026-12-12a";</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -192,6 +192,7 @@
     <nav class="seg jump" id="youJump" aria-label="Jump to">
       <button class="pill" type="button" data-to="hSaved">Saved</button>
       <button class="pill" type="button" data-to="hBucket">Bucket list</button>
+      <button class="pill" type="button" data-to="hMusic">Music</button>
       <button class="pill" type="button" data-to="hFinds">Finds</button>
       <button class="pill" type="button" data-to="hWatching">Watching</button>
       <button class="pill" type="button" data-to="hLearned">Learned</button>
@@ -204,6 +205,10 @@
     <h2 id="hBucket">Bucket list</h2>
     <div class="sheet" id="bucketHits"></div>
 
+
+    <h2 id="hMusic">Sounds like your artists</h2>
+    <p class="sub">Suggestions, not artists you follow. Follow one to add it to your artists.</p>
+    <div class="sheet recs" id="music"></div>
 
     <h2 id="hFinds">Finds</h2>
     <section class="want" id="wingBox">

@@ -135,6 +135,7 @@ export function track(patch) {
   if (patch.bucket) patch = Object.assign({}, patch, { bucket: Object.assign({}, pend.bucket || {}, patch.bucket) });
   if (patch.wanted) patch = Object.assign({}, patch, { wanted: Object.assign({}, pend.wanted || {}, patch.wanted) });
   if (patch.spend) patch = Object.assign({}, patch, { spend: (pend.spend || 0) + patch.spend });
+  if (patch.music) patch = Object.assign({}, patch, { music: (pend.music || []).concat(patch.music).slice(-60) });
   if (patch.dead) patch = Object.assign({}, patch, { dead: (pend.dead || []).concat(patch.dead).slice(-50) });
   if (patch.seen) patch = Object.assign({}, patch, { seen: [...new Set((pend.seen || []).concat(patch.seen))].slice(-500) });
   if (patch.adFeedback) patch = Object.assign({}, patch, { adFeedback: (pend.adFeedback || []).concat(patch.adFeedback).slice(-60) });
@@ -159,6 +160,7 @@ function sendTracked() {
   if (p.spend) t.spend = p.spend;
   if (p.companies) t.companies = p.companies;
   if (p.adFeedback) t.adFeedback = p.adFeedback;
+  if (p.music) t.music = p.music;
   if (p.seen) t.seen = p.seen;
   if (p.dead) t.dead = p.dead;
   if (Object.keys(t).length) note("Radar tracker", JSON.stringify(t), "radar-track", "");
