@@ -1189,6 +1189,48 @@ def run_facts():
     say("run: outcome=%s turns=%s cost=%s error=%s" % (
         out.get("subtype", "no output"), out.get("num_turns", "?"),
         ("$%.2f" % cost) if isinstance(cost, (int, float)) else "?", kind))
+    say("run tools: " + tool_counts())
+
+
+def tool_counts(home=None):
+    """Which tools Claude used and how often, from Claude Code's own transcript on the runner (13 Dec: the music run
+    saved nothing and the log couldn't say why). Only tool names, failure counts and the base names of Radar's own
+    data files it wrote: never queries, URLs or content, because this log is public."""
+    import collections, glob
+    files = sorted(glob.glob(os.path.join(home or os.path.expanduser("~"), ".claude", "projects", "*", "*.jsonl")),
+                   key=os.path.getmtime)
+    if not files:
+        return "no transcript"
+    use, bad, wrote = collections.Counter(), 0, collections.Counter()
+    for line in open(files[-1], errors="replace"):
+        try:
+            content = (json.loads(line).get("message") or {}).get("content")
+        except Exception:
+            continue
+        for c in content if isinstance(content, list) else []:
+            if not isinstance(c, dict):
+                continue
+            if c.get("type") == "tool_use":
+                use[str(c.get("name"))[:30]] += 1
+                f = os.path.basename(str((c.get("input") or {}).get("file_path") or ""))
+                if c.get("name") in ("Write", "Edit", "MultiEdit") and f in {n + ".json" for n in DATA}:
+                    wrote[f] += 1
+            elif c.get("type") == "tool_result" and c.get("is_error"):
+                bad += 1
+    return "%s; failed %d; wrote %s" % (", ".join("%s %d" % kv for kv in sorted(use.items())) or "none", bad,
+                                         ", ".join("%s %d" % kv for kv in sorted(wrote.items())) or "nothing")
+
+
+def music_facts():
+    """Counts only: followed artists and music suggestions after a concerts run."""
+    try:
+        it = json.load(open(os.path.join(PLAIN, "interests.json")))
+    except Exception:
+        return "interests unreadable"
+    n = lambda v: len(v) if isinstance(v, (list, dict)) else 0
+    sg = ((it.get("suggestions") or {}).get("music") or {})
+    return "artists followed %d, concert alerts %d, music suggestions %d, feedback %d" % (
+        n(it.get("artists")), n((it.get("concertAlerts") or {}).get("artists")), n(sg.get("items")), n(it.get("musicFeedback")))
 
 
 def result():
@@ -1251,6 +1293,8 @@ def finish(name):
         ran = os.path.exists(os.path.join(TMP, "out.json"))
         if ran:
             run_facts()
+            if name == "concerts":
+                say("music: " + music_facts())
             if os.path.exists(os.path.join(TMP, "billed")):
                 try:
                     cost = float(json.load(open(os.path.join(TMP, "out.json"))).get("total_cost_usd"))
