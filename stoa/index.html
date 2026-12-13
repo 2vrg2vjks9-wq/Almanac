@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stoa">
+<meta name="theme-color" content="#f2eee6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
+<title>Stoa</title>
+<meta name="claude:search" content="A personal development app with three coaches: a personal trainer (full-body strength programme with progression, zone 2 cardio, benchmarks), an orthomolecular coach (blood tests, supplement stack checked against EU upper limits and interactions, food first, 30 plants a week) and a business coach (12-week plan with lead measures, FIRE calculator and savings rate). Daily check-in, weekly review, optional Claude coaching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<style>
+/* Limestone and ink, one colour per coach: terracotta (trainer), sage (orthomolecular), bronze (business). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2eee6,#161514);--ink:light-dark(#22201d,#ece7de);--soft:light-dark(#6c665d,#a29b90);
+  --card:light-dark(#fbf9f5,#201e1c);--well:light-dark(#ebe6dc,#2a2825);--line:light-dark(rgba(34,32,29,.13),rgba(236,231,222,.13));
+  --t:light-dark(#a9492a,#e08a68);--o:light-dark(#4b7343,#93bd85);--b:light-dark(#88641a,#d6b064);
+  --tw:light-dark(#f6e4dc,#3a2820);--ow:light-dark(#e2ecdc,#24321f);--bw:light-dark(#f1e7d0,#352c1a);
+  --stop:light-dark(#a3301f,#f08c78);--warn:light-dark(#8a5a00,#e6b35c);--okc:light-dark(#3f6d36,#9fcb8f);
+  --btn:light-dark(#22201d,#ece7de);--btn-ink:light-dark(#f8f5ef,#161514);--r:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,select,textarea{background:var(--well);border:1px solid transparent;border-radius:12px;padding:10px 12px;width:100%;min-height:44px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--soft)}
+textarea{resize:vertical;min-height:80px}
+:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+[hidden]{display:none!important}
+.app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(18px,env(safe-area-inset-right)) 8px max(20px,env(safe-area-inset-left))}
+header h1{flex:1;margin:0;font:600 30px/1.1 Fraunces,Georgia,serif;letter-spacing:-.01em}
+header h1 small{display:block;font:500 13px/1.4 -apple-system,system-ui,sans-serif;color:var(--soft);letter-spacing:.02em;margin-top:2px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--soft)}
+.ib svg,.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;overflow-y:auto;padding:6px max(16px,env(safe-area-inset-left)) 24px;-webkit-overflow-scrolling:touch}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--bg);padding:4px 4px calc(env(safe-area-inset-bottom,0px) + 4px)}
+.tab{display:grid;justify-items:center;gap:1px;padding:6px 0 4px;color:var(--soft);font-size:11px;font-weight:600;letter-spacing:.02em;min-height:48px}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[data-tab=train][aria-selected=true]{color:var(--t)}.tab[data-tab=fuel][aria-selected=true]{color:var(--o)}.tab[data-tab=grow][aria-selected=true]{color:var(--b)}
+section.view{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card.t{border-top:4px solid var(--t)}.card.o{border-top:4px solid var(--o)}.card.b{border-top:4px solid var(--b)}
+.card h2{margin:0 0 4px;font:600 21px/1.25 Fraunces,Georgia,serif}
+.card h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}
+.card h3:first-child{margin-top:0}
+.kick{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}
+.t .kick,.kick.t{color:var(--t)}.o .kick,.kick.o{color:var(--o)}.b .kick,.kick.b{color:var(--b)}
+.soft{color:var(--soft)}.small{font-size:14px}.tiny{font-size:12.5px}
+p{margin:6px 0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+.grow1{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--btn);color:var(--btn-ink);font-weight:600}
+.btn.t{background:var(--t);color:#fff}.btn.o{background:var(--o);color:#fff}.btn.b{background:var(--b);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.t,:root:not([data-theme=light]) .btn.o,:root:not([data-theme=light]) .btn.b{color:#161514}}
+:root[data-theme=dark] .btn.t,:root[data-theme=dark] .btn.o,:root[data-theme=dark] .btn.b{color:#161514}
+.btn.ghost{background:var(--well);color:var(--ink)}
+.btn.wide{width:100%}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.link{color:var(--soft);font-weight:600;font-size:14px;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:0 13px;border-radius:19px;background:var(--well);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
+.chip.t[aria-pressed=true]{background:var(--t);color:var(--card)}.chip.o[aria-pressed=true]{background:var(--o);color:var(--card)}.chip.b[aria-pressed=true]{background:var(--b);color:var(--card)}
+.chip .x{opacity:.55;font-weight:400}
+.bar{height:8px;border-radius:4px;background:var(--well);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.t .bar i,.bar.t i{background:var(--t)}.o .bar i,.bar.o i{background:var(--o)}.b .bar i,.bar.b i{background:var(--b)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat div{background:var(--well);border-radius:12px;padding:9px 10px}
+.stat b{display:block;font:600 21px/1.2 Fraunces,Georgia,serif}
+.stat span{font-size:12px;color:var(--soft);line-height:1.25;display:block}
+ul.list{list-style:none;margin:6px 0 0;padding:0}
+ul.list li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+.tick{width:30px;height:30px;flex:0 0 30px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center}
+.tick svg{width:18px;height:18px;stroke:currentColor;stroke-width:3;fill:none;opacity:0}
+.tick[aria-checked=true]{background:var(--o);border-color:var(--o);color:var(--card)}
+.tick[aria-checked=true] svg{opacity:1}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:10px;background:var(--well);color:var(--soft);white-space:nowrap}
+.pill.strong{color:var(--okc)}.pill.moderate{color:var(--warn)}.pill.weak{color:var(--soft)}
+.lvl-ok{color:var(--okc)}.lvl-low,.lvl-mid{color:var(--warn)}.lvl-gp,.lvl-high{color:var(--stop)}
+.alert{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:var(--well);font-size:14.5px;margin-top:8px}
+.alert b{flex:0 0 auto}
+.alert.stop{background:color-mix(in srgb,var(--stop) 14%,var(--card));}
+.alert.warn{background:color-mix(in srgb,var(--warn) 14%,var(--card));}
+.dots{display:flex;gap:7px;flex-wrap:wrap}
+.dot{width:34px;height:34px;border-radius:17px;border:2px solid var(--line);font-weight:700;font-size:14px;color:var(--soft)}
+.dot[aria-pressed=true]{background:var(--o);border-color:var(--o);color:var(--card)}
+.ex{padding:12px 0;border-top:1px solid var(--line)}
+.ex:first-child{border-top:0}
+.ex b{font-size:17px}
+.setrow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 46px;gap:8px;align-items:center;margin-top:8px}
+.setrow input{text-align:center;padding:8px}
+.setrow .n{color:var(--soft);font-weight:700;text-align:center}
+.setrow .ok{width:46px;height:44px;border-radius:12px;background:var(--well);display:grid;place-items:center}
+.setrow .ok[aria-pressed=true]{background:var(--t);color:var(--card)}
+.setrow .ok svg{width:20px;height:20px;stroke:currentColor;stroke-width:3;fill:none}
+.lbl{font-size:12px;color:var(--soft);display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 46px;gap:8px;text-align:center;margin-top:8px}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-size:13.5px;font-weight:600;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.check{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-size:15px!important;color:var(--ink)!important;font-weight:500!important;min-height:40px}
+.check input{width:22px;height:22px;min-height:0;flex:0 0 22px;accent-color:var(--o)}
+.ciq{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.ciq span{font-weight:600}
+@media (max-width:360px){.ciq{display:grid;gap:6px}.ciq .chips{gap:6px}}
+.big{font:600 32px/1.1 Fraunces,Georgia,serif}
+.note{font:500 17px/1.45 Fraunces,Georgia,serif}
+.bubble{padding:10px 13px;border-radius:14px;background:var(--well);white-space:pre-wrap;margin-top:8px;font-size:15.5px}
+.bubble.me{background:var(--btn);color:var(--btn-ink);margin-left:15%}
+pre.ctx{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,monospace;background:var(--well);padding:10px;border-radius:10px;max-height:220px;overflow:auto}
+details summary{cursor:pointer;color:var(--soft);font-size:14px;font-weight:600;min-height:36px;display:flex;align-items:center}
+.banner{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 16px;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font-weight:600}
+.banner span{flex:1}
+table.t1{width:100%;border-collapse:collapse;font-size:14.5px}
+table.t1 td,table.t1 th{padding:6px 4px;border-top:1px solid var(--line);text-align:right}
+table.t1 th{font-size:12px;color:var(--soft);font-weight:600;border-top:0}
+table.t1 td:first-child,table.t1 th:first-child{text-align:left}
+/* sheets */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.42)}
+dialog.full{max-height:100vh;max-height:100dvh;height:100%;border-radius:0}
+.sheet{display:flex;flex-direction:column;max-height:inherit;height:100%}
+.sheet-h{display:flex;align-items:center;gap:8px;padding:14px 12px 8px 20px;padding-top:max(14px,env(safe-area-inset-top))}
+dialog:not(.full) .sheet-h{padding-top:14px}
+.sheet-h h2{flex:1;margin:0;font:600 22px/1.2 Fraunces,Georgia,serif}
+.sheet-b{overflow-y:auto;padding:4px 20px 16px;flex:1}
+.sheet-f{padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line);display:flex;gap:10px}
+.sheet-f .btn{flex:1}
+.timer{position:sticky;top:0;z-index:2;background:var(--t);color:var(--card);border-radius:12px;padding:8px 14px;display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:6px}
+.timer span{flex:1}
+.timer button{color:inherit;font-weight:700;min-height:32px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);background:var(--btn);color:var(--btn-ink);padding:10px 8px 10px 16px;border-radius:22px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:50;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#toast button{color:inherit;font-weight:700;text-decoration:underline;min-height:32px;padding:0 8px}
+@media (max-width:360px){header h1{font-size:26px}.card{padding:14px}.stat b{font-size:18px}.chip{padding:0 11px;font-size:14px}.big{font-size:27px}}
+</style></head>
+<body>
+<div class="app">
+  <header><h1 id="title">Today<small id="sub"></small></h1>
+    <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <main id="main">
+    <section class="view" id="v-today"></section>
+    <section class="view" id="v-train" hidden></section>
+    <section class="view" id="v-fuel" hidden></section>
+    <section class="view" id="v-grow" hidden></section>
+    <section class="view" id="v-week" hidden></section>
+  </main>
+  <nav role="tablist">
+    <button class="tab" role="tab" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+    <button class="tab" role="tab" data-tab="train" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>Train</button>
+    <button class="tab" role="tab" data-tab="fuel" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/></svg>Fuel</button>
+    <button class="tab" role="tab" data-tab="grow" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Grow</button>
+    <button class="tab" role="tab" data-tab="week" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg>Week</button>
+  </nav>
+</div>
+<dialog id="sheet"><div class="sheet" id="sheetIn"></div></dialog>
+<div id="toast" hidden><span id="toastT"></span><button id="toastU">Undo</button></div>
+
+<script type="module">
+import * as C from "./core.js";
+const { dayKey, addDays, weekKey, weekdayOf, monthKey } = C;
+
+// ---------- markup that escapes everything it is given (Raw only for markup built here) ----------
+class Raw { constructor(s) { this.s = s; } }
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const val = (x) => x instanceof Raw ? x.s : Array.isArray(x) ? x.map(val).join("") : x === false || x == null ? "" : esc(x);
+const html = (str, ...v) => new Raw(str.reduce((a, s, i) => a + s + (i < v.length ? val(v[i]) : ""), ""));
+const put = (el, r) => { el.innerHTML = r.s; };
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const CHECK = html`<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const eur = (n) => "€" + Math.round(+n || 0).toLocaleString("en-IE");
+const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const niceDay = (k) => C.parseDay(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const shortDay = (k) => C.parseDay(k).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+// ---------- state ----------
+const KEY = "stoa-v1";
+let st;
+try { st = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
+st = merge(C.fresh(), st || {});
+function merge(base, o) { for (const k of Object.keys(o)) base[k] = base[k] && typeof base[k] === "object" && !Array.isArray(base[k]) && o[k] && typeof o[k] === "object" && !Array.isArray(o[k]) ? merge(base[k], o[k]) : o[k]; return base; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("Couldn't save: storage full?"); } };
+const theme = localStorage.getItem("stoa-theme") || "";
+if (theme) document.documentElement.dataset.theme = theme;
+let today = dayKey(), tab = "today", askCoach = "trainer", chat = [];
+
+// ---------- toast with undo ----------
+let toastTimer, undoFn = null;
+function toast(text, undo) {
+  const host = $("#sheet").open ? $("#sheet") : document.body; if ($("#toast").parentNode !== host) host.appendChild($("#toast"));
+  $("#toastT").textContent = text; undoFn = undo || null; $("#toastU").hidden = !undo; $("#toast").hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("#toast").hidden = true; undoFn = null; }, undo ? 6000 : 2500);
+}
+$("#toastU").onclick = () => { if (undoFn) { undoFn(); save(); render(); } $("#toast").hidden = true; undoFn = null; };
+
+// ---------- tabs ----------
+const TITLES = { today: ["Today", ""], train: ["Trainer", "Strength, cardio, progress"], fuel: ["Fuel", "Orthomolecular · test, don't guess"], grow: ["Grow", "Business coach · growth & FIRE"], week: ["Week", "Scorecard, review, ask a coach"] };
+function go(t) {
+  tab = t; $$(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t));
+  $$("section.view").forEach((s) => { s.hidden = s.id !== "v-" + t; });
+  $("#main").scrollTop = 0; render();
+}
+$$(".tab").forEach((b) => b.onclick = () => go(b.dataset.tab));
+
+function render() {
+  today = dayKey();
+  const [t, s] = TITLES[tab];
+  $("#title").firstChild.textContent = t; $("#sub").textContent = tab === "today" ? niceDay(today) : s;
+  ({ today: rToday, train: rTrain, fuel: rFuel, grow: rGrow, week: rWeek })[tab]();
+}
+
+// ---------- shared pieces ----------
+const ci = () => st.checkins[today] || {};
+const isTrainDay = (k) => st.train.days.includes(weekdayOf(k));
+const liftedToday = () => st.logs.some((l) => l.type === "lift" && l.d === today);
+function trainerToday() {
+  const s = C.weekStats(st, today), easy = C.easyDay(ci()), deload = C.deload(st.train, today);
+  if (liftedToday()) return { kind: "done", s };
+  if (isTrainDay(today)) { const day = C.nextDay(st.logs); return { kind: "lift", day, ex: C.session(st.train, st.logs, day, easy || deload), easy, deload, s }; }
+  if (s.cardio < s.cardioPlan) return { kind: "cardio", s, left: s.cardioPlan - s.cardio };
+  return { kind: "rest", s };
+}
+function pillsToday() {
+  const taken = st.taken[today] || [];
+  return Object.keys(C.SLOTS).map((slot) => ({ slot, items: st.stack.filter((x) => x.slot === slot).map((x) => ({ ...x, on: taken.includes(x.id) })) })).filter((g) => g.items.length);
+}
+const pillName = (x) => x.n === "other" ? (x.name || "Other") : C.NUTR[x.n].name;
+const pillDose = (x) => x.dose + " " + (x.unit || C.NUTR[x.n].unit);
+function pillList() {
+  const g = pillsToday();
+  if (!g.length) return html`<p class="soft small">No supplements in your stack. That's fine: the coach adds one only when a test or your diet shows a reason.</p>`;
+  return g.map((x) => html`<h3>${C.SLOTS[x.slot]}</h3><ul class="list">${x.items.map((p) => html`<li><button class="tick" role="checkbox" aria-checked="${p.on}" data-act="pill" data-id="${p.id}" aria-label="Taken: ${pillName(p)}">${CHECK}</button><span class="grow1">${pillName(p)} <span class="soft small">${pillDose(p)}</span></span>${C.NUTR[p.n].fat ? html`<span class="pill">with food</span>` : ""}</li>`)}</ul>`);
+}
+function proteinDots() {
+  const want = C.proteinPortions(st.profile.weight), have = (st.food[today] || {}).prot || 0;
+  return html`<div class="row sp"><b>Protein portions</b><span class="soft small">${have}/${want} · 25–30 g each</span></div>
+  <div class="dots" style="margin-top:6px">${Array.from({ length: want }, (_, i) => html`<button class="dot" aria-pressed="${i < have}" data-act="prot" data-n="${i + 1}" aria-label="${i + 1} portions">${i + 1}</button>`)}</div>`;
+}
+function leadCard() {
+  const c = st.grow.cycle, ticks = st.grow.ticks[weekKey(today)] || {};
+  if (!c) return html`<p class="soft small">No 12-week plan yet. Pick 1–3 goals and the weekly actions that move them.</p><button class="btn b sm" data-act="go" data-to="grow">Make a plan</button>`;
+  const n = C.nextLead(c, ticks), sc = C.execScore(c, ticks);
+  return html`${n ? html`<div class="row sp"><div class="grow1"><b>${n.text}</b><div class="soft small">${n.done}/${n.perWeek} this week</div></div><button class="btn b sm" data-act="lead" data-id="${n.id}" data-d="1">+1 done</button></div>` : html`<p><b>Every weekly action is done.</b> Use the spare time for the big bet.</p>`}
+  <div class="bar" style="margin-top:12px"><i style="width:${Math.round((sc || 0) * 100)}%"></i></div><div class="soft tiny" style="margin-top:4px">Execution this week ${Math.round((sc || 0) * 100)}% · aim for 85%</div>`;
+}
+
+// ---------- TODAY ----------
+function rToday() {
+  const c = ci(), tt = trainerToday(), s = C.weekStats(st, today), m = st.money;
+  const wantReview = weekdayOf(today) >= 5 && !st.reviews.some((r) => r.w === weekKey(today));
+  const coach = ["trainer", "ortho", "business"][C.daysBetween("2026-01-01", today) % 3];
+  const plants = s.plants;
+  put($("#v-today"), html`
+  ${!st.setup ? html`<button class="banner" data-act="settings"><span>Tell your coaches about you: age, weight, and what you want. 1 minute.</span>→</button>` : ""}
+  ${wantReview ? html`<button class="banner" data-act="go" data-to="week"><span>Weekly review: 5 minutes to close the week</span>→</button>` : ""}
+  <div class="card">
+    <h3>Morning check-in</h3>
+    <div class="ciq"><span>Sleep</span><div class="chips">${[5, 6, 7, 8, 9].map((h) => html`<button class="chip" aria-pressed="${c.sleep === h}" data-act="ci" data-k="sleep" data-v="${h}">${h === 5 ? "≤5" : h === 9 ? "9+" : h} h</button>`)}</div></div>
+    <div class="ciq"><span>Energy</span><div class="chips">${[1, 2, 3, 4, 5].map((h) => html`<button class="chip" aria-pressed="${c.energy === h}" data-act="ci" data-k="energy" data-v="${h}">${h}</button>`)}</div></div>
+    ${C.easyDay(c) ? html`<p class="small" style="margin-top:10px"><b>Easy day.</b> The trainer took a set off each exercise; stop every set with 3 reps to spare.</p>` : ""}
+  </div>
+  <div class="card t"><div class="kick">Trainer</div>
+    ${tt.kind === "lift" ? html`<h2>Strength ${tt.day} · ${st.train.mins} min</h2><p class="soft small">${tt.ex.map((e) => e.name).join(" · ")}</p>${tt.deload ? html`<p class="small"><b>Lighter week:</b> one set less, same weights.</p>` : ""}<div class="row" style="margin-top:10px"><button class="btn t" data-act="start">Start session</button><button class="link" data-act="cardio">Log cardio</button></div>`
+    : tt.kind === "done" ? html`<h2>Session done ✓</h2><p class="soft small">Walk 20 minutes later today; it helps recovery.</p><button class="link" data-act="cardio">Log cardio</button>`
+    : tt.kind === "cardio" ? html`<h2>Zone 2 · 30–45 min</h2><p class="soft small">Walk, cycle, swim or a calm session on the water, at a pace where you can still talk. ${tt.left} minutes left this week.</p><div class="row" style="margin-top:10px"><button class="btn t" data-act="cardio">Log cardio</button>${C.nextDay(st.logs) ? html`<button class="link" data-act="start">Lift anyway</button>` : ""}</div>`
+    : html`<h2>Rest day</h2><p class="soft small">Cardio target met. A walk and 10 minutes of mobility are enough.</p><button class="link" data-act="cardio">Log cardio</button>`}
+    <div class="stat"><div><b>${s.lifts}/${s.liftsPlan}</b><span>strength sessions</span></div><div><b>${s.cardio}</b><span>of ${s.cardioPlan} cardio min</span></div><div><b>${s.intervals ? "✓" : "–"}</b><span>interval session</span></div></div>
+  </div>
+  <div class="card o"><div class="kick">Orthomolecular</div>
+    ${pillList()}
+    <div style="margin-top:12px">${proteinDots()}</div>
+    <div class="row sp" style="margin-top:12px"><span class="small">${plants}/30 plants this week · fish ${s.fish}/2</span><button class="link" data-act="go" data-to="fuel">Food & plants</button></div>
+  </div>
+  <div class="card b"><div class="kick">Business coach</div>
+    ${leadCard()}
+    ${m.income ? (() => { const f = C.fiPlan(m); return html`<div class="row sp" style="margin-top:12px"><span class="small">FI ${Math.round(f.progress * 100)}% · ${f.months === Infinity ? "no FI date yet" : "in " + (f.months / 12).toFixed(1) + " years"} · saving ${Math.round(f.rate * 100)}%</span><button class="link" data-act="go" data-to="grow">FIRE</button></div>`; })() : html`<div class="row sp" style="margin-top:10px"><span class="small soft">FIRE numbers not set</span><button class="link" data-act="go" data-to="grow">Add them</button></div>`}
+  </div>
+  <div class="card"><div class="kick ${coach === "trainer" ? "t" : coach === "ortho" ? "o" : "b"}">Today's note · ${coach === "trainer" ? "Trainer" : coach === "ortho" ? "Orthomolecular" : "Business coach"}</div><p class="note">${C.noteOfDay(coach, today)}</p></div>`);
+}
+
+// ---------- TRAIN ----------
+function rTrain() {
+  const tr = st.train, tt = trainerToday(), s = tt.s, z = C.zone2(+st.profile.age);
+  const nd = C.nextDay(st.logs), ex = C.session(tr, st.logs, nd, C.easyDay(ci()) || C.deload(tr, today));
+  const bench = st.bench, lastB = bench[bench.length - 1], firstB = bench[0];
+  const benchDue = !lastB || C.daysBetween(lastB.d, today) >= 42;
+  put($("#v-train"), html`
+  <div class="card t"><div class="kick">Next strength session</div><h2>Session ${nd} · ${tr.mins} min · ${nextTrainDay()}</h2>
+    <ul class="list">${ex.map((e) => html`<li><span class="grow1"><b>${e.name}</b><div class="soft tiny">${e.sets} × ${e.range[0]}–${e.range[1]}${e.sec ? " s" : ""}${e.w ? " · " + e.w + " kg" : ""}${e.prehab ? " · prehab" : ""}${e.note ? " · " + e.note : ""}</div></span></li>`)}</ul>
+    <div class="row" style="margin-top:10px"><button class="btn t" data-act="start">Start</button><button class="btn ghost" data-act="cardio">Log cardio</button></div>
+    ${C.deload(tr, today) ? html`<p class="small"><b>Lighter week</b> (every 6th): one set less, same weights.</p>` : ""}
+  </div>
+  <div class="card"><h3>This week</h3>
+    <div class="row sp small"><span>Strength sessions</span><b>${s.lifts}/${s.liftsPlan}</b></div><div class="bar t"><i style="width:${Math.min(100, s.lifts / Math.max(1, s.liftsPlan) * 100)}%"></i></div>
+    <div class="row sp small" style="margin-top:8px"><span>Cardio minutes (zone 2 + sport)</span><b>${s.cardio}/${s.cardioPlan}</b></div><div class="bar t"><i style="width:${Math.min(100, s.cardio / s.cardioPlan * 100)}%"></i></div>
+    <p class="small soft" style="margin-top:8px">${s.intervals ? "Interval session done ✓" : "One interval session a week: 4 × 4 minutes hard, 3 minutes easy between."}</p>
+    <p class="small soft">${z ? html`Zone 2 for you: about ${z.lo}–${z.hi} bpm (max ≈ ${z.max}). No watch? You can still talk in full sentences.` : html`Zone 2 is the pace where you can still talk in full sentences. <button class="link" data-act="settings">Add your age</button> for a heart-rate range.`}</p>
+  </div>
+  <div class="card"><div class="row sp"><h3 style="margin:0">Benchmarks</h3>${benchDue ? html`<span class="pill">due</span>` : html`<span class="soft tiny">next ${shortDay(addDays(lastB.d, 42))}</span>`}</div>
+    ${bench.length ? html`<table class="t1" style="margin-top:6px"><tr><th></th><th>${shortDay(firstB.d)}</th>${bench.length > 1 ? html`<th>${shortDay(lastB.d)}</th>` : ""}</tr>
+      ${BENCH.filter(([k]) => firstB.v[k] || lastB.v[k]).map(([k, n, u]) => html`<tr><td>${n}</td><td>${firstB.v[k] ?? "–"} ${u}</td>${bench.length > 1 ? html`<td><b>${lastB.v[k] ?? "–"}</b> ${u}</td>` : ""}</tr>`)}</table>`
+    : html`<p class="small soft">Test every 6 weeks: it's how you see progress the mirror misses.</p>`}
+    <button class="btn ghost sm" style="margin-top:10px" data-act="bench">Test day</button>
+  </div>
+  <div class="card"><h3>Programme</h3>
+    <div class="form">
+      <label>Training days<div class="chips">${WD.map((d, i) => html`<button class="chip t" aria-pressed="${tr.days.includes(i)}" data-act="tday" data-i="${i}">${d}</button>`)}</div></label>
+      <label>Minutes per session<div class="chips">${[30, 45, 60].map((m) => html`<button class="chip t" aria-pressed="${tr.mins === m}" data-act="tset" data-k="mins" data-v="${m}">${m}</button>`)}</div></label>
+      <label>Kit<select data-set="eq">${Object.entries(C.EQUIP).map(([k, v]) => html`<option value="${k}" ${tr.eq === k ? new Raw("selected") : ""}>${v}</option>`)}</select></label>
+      <label>Goal<select data-set="goal">${Object.entries(C.GOALS).map(([k, v]) => html`<option value="${k}" ${tr.goal === k ? new Raw("selected") : ""}>${v.name}</option>`)}</select></label>
+      <label>Your sport (adds two prehab moves)<select data-set="sport">${Object.entries(C.SPORTS).map(([k, v]) => html`<option value="${k}" ${tr.sport === k ? new Raw("selected") : ""}>${v}</option>`)}</select></label>
+    </div>
+  </div>
+  <div class="card"><h3>History</h3>${st.logs.length ? html`<ul class="list">${st.logs.slice(-10).reverse().map((l) => html`<li><span class="grow1"><b>${l.type === "lift" ? "Strength " + l.day : CARDIO[l.kind] || "Cardio"}</b> <span class="soft small">${shortDay(l.d)}${l.mins ? " · " + l.mins + " min" : ""}${l.type === "lift" ? " · " + Object.keys(l.sets || {}).length + (Object.keys(l.sets || {}).length === 1 ? " exercise" : " exercises") : ""}</span></span><button class="link" data-act="dellog" data-id="${l.id}">Delete</button></li>`)}</ul>` : html`<p class="soft small">Nothing logged yet.</p>`}</div>
+  <button class="link" data-act="ask" data-c="trainer">Ask the trainer about your week →</button>`);
+}
+function nextTrainDay() {
+  for (let i = liftedToday() ? 1 : 0; i < 8; i++) { const k = addDays(today, i); if (isTrainDay(k)) return i === 0 ? "today" : i === 1 ? "tomorrow" : WD[weekdayOf(k)]; }
+  return "";
+}
+const CARDIO = { z2: "Zone 2", int: "Intervals", sport: "Sport session", walk: "Long walk" };
+const BENCH = [["weight", "Weight", "kg"], ["waist", "Waist", "cm"], ["rhr", "Resting heart rate", "bpm"], ["push", "Push-ups in a row", ""], ["hang", "Dead hang", "s"], ["cooper", "12-minute run", "m"]];
+
+// ---------- the session sheet ----------
+let live = null, restTimer = null;
+function startSession() {
+  const day = C.nextDay(st.logs), easy = C.easyDay(ci()) || C.deload(st.train, today);
+  live = { day, ex: C.session(st.train, st.logs, day, easy), sets: {}, t0: Date.now() };
+  live.ex.forEach((e) => { live.sets[e.p] = Array.from({ length: e.sets }, () => ({ w: e.w || "", r: "", done: false })); });
+  openSheet("Strength " + day, rSession, true);
+}
+function rSession() {
+  return html`<div id="rest" class="timer" hidden><span id="restT"></span><button data-act="restoff">Skip</button></div>
+  ${live.ex.map((e) => html`<div class="ex"><b>${e.name}</b><div class="soft tiny">${e.cue}</div>${e.note ? html`<div class="tiny" style="color:var(--t);margin-top:2px">${e.note}</div>` : ""}
+    <div class="lbl"><span>set</span><span>${st.train.eq === "bw" || e.prehab ? "extra kg" : "kg"}</span><span>${e.sec ? "seconds" : "reps"} (${e.range[0]}–${e.range[1]})</span><span></span></div>
+    ${live.sets[e.p].map((s, i) => html`<div class="setrow"><span class="n">${i + 1}</span><input inputmode="decimal" aria-label="kg set ${i + 1}" data-w="${e.p}" data-i="${i}" value="${s.w}" placeholder="0"><input inputmode="numeric" aria-label="reps set ${i + 1}" data-r="${e.p}" data-i="${i}" value="${s.r}" placeholder="${e.reps || e.range[0]}"><button class="ok" aria-pressed="${s.done}" aria-label="Set ${i + 1} done" data-act="setok" data-p="${e.p}" data-i="${i}">${CHECK}</button></div>`)}
+  </div>`)}`;
+}
+function setDone(p, i) {
+  const row = live.sets[p][i], e = live.ex.find((x) => x.p === p);
+  const wI = $(`input[data-w="${p}"][data-i="${i}"]`), rI = $(`input[data-r="${p}"][data-i="${i}"]`);
+  row.w = wI.value; row.r = rI.value || String(e.reps || e.range[0]); rI.value = row.r; row.done = !row.done;
+  $(`button[data-act=setok][data-p="${p}"][data-i="${i}"]`).setAttribute("aria-pressed", row.done);
+  if (row.done) rest(C.EX[p] && !C.EX[p].acc ? 120 : 60);
+}
+function rest(secs) {
+  clearInterval(restTimer); const end = Date.now() + secs * 1000, box = $("#rest");
+  if (!box) return; box.hidden = false;
+  const tick = () => { const l = Math.max(0, Math.round((end - Date.now()) / 1000)); $("#restT").textContent = l ? "Rest " + Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0") : "Go: next set"; if (!l) { clearInterval(restTimer); navigator.vibrate && navigator.vibrate(200); } };
+  tick(); restTimer = setInterval(tick, 500);
+}
+function finishSession() {
+  const sets = {};
+  live.ex.forEach((e) => { const done = live.sets[e.p].filter((s) => s.done).map((s) => ({ w: num(s.w), r: num(s.r) })); if (done.length) sets[e.p] = done; });
+  if (!Object.keys(sets).length) { toast("Tick at least one set first"); return; }
+  live.ex.forEach((e) => { if (C.EX[e.p] && sets[e.p]) st.train.levels[e.p] = e.level || 0; });
+  if (!st.train.start) st.train.start = today;
+  st.logs.push({ id: uid(), d: today, type: "lift", day: live.day, sets, mins: Math.max(1, Math.round((Date.now() - live.t0) / 60000)) });
+  save(); clearInterval(restTimer); live = null; closeSheet(); toast("Session saved. Good work."); render();
+}
+
+// ---------- FUEL ----------
+function rFuel() {
+  const s = C.weekStats(st, today), wk = weekKey(today), w = st.weekly[wk] || {}, f = st.food[today] || {};
+  const warn = C.checkStack(st.stack, st.profile), latest = {};
+  st.labs.slice().sort((a, b) => a.d < b.d ? -1 : 1).forEach((l) => { (latest[l.id] = latest[l.id] || []).push(l); });
+  const meds = st.profile.meds || {};
+  put($("#v-fuel"), html`
+  <div class="card o"><div class="kick">Today</div>${pillList()}
+    <div style="margin-top:14px">${proteinDots()}</div>
+    <h3>Food first</h3>
+    <ul class="list">${C.FOOD.map((x) => html`<li><span class="grow1"><b>${x.name}</b> <span class="soft small">${x.hint}</span></span><div class="dots">${Array.from({ length: x.n }, (_, i) => html`<button class="dot" aria-pressed="${(f[x.id] || 0) > i}" data-act="food" data-k="${x.id}" data-n="${i + 1}" aria-label="${x.name} ${i + 1}">${i + 1}</button>`)}</div></li>`)}</ul>
+  </div>
+  <div class="card o"><div class="kick">This week</div>
+    <div class="row sp"><h2>${s.plants} of 30 plants</h2></div>
+    <div class="bar o"><i style="width:${Math.min(100, s.plants / 30 * 100)}%"></i></div>
+    <p class="soft small">Every different vegetable, fruit, legume, grain, nut, seed, herb or spice counts once.</p>
+    <div class="chips" style="margin:8px 0">${(w.plants || []).map((p) => html`<button class="chip" data-act="unplant" data-p="${p}" aria-label="Remove ${p}">${p} <span class="x">×</span></button>`)}</div>
+    <form class="row" data-form="plant"><input name="p" list="plantList" placeholder="Add a plant…" class="grow1" autocomplete="off" maxlength="30" style="flex:1"><button class="btn o sm">Add</button></form>
+    <datalist id="plantList">${C.PLANTS.filter((p) => !(w.plants || []).includes(p)).map((p) => html`<option value="${p}">`)}</datalist>
+    <ul class="list" style="margin-top:10px">
+      <li><span class="grow1"><b>Oily fish</b> <span class="soft small">aim for 2 a week</span></span><button class="btn ghost sm" data-act="wk" data-k="fish" data-d="-1" aria-label="One less fish">−</button><b>${s.fish}</b><button class="btn ghost sm" data-act="wk" data-k="fish" data-d="1" aria-label="One more fish">+</button></li>
+      <li><span class="grow1"><b>Alcoholic drinks</b> <span class="soft small">fewer is better</span></span><button class="btn ghost sm" data-act="wk" data-k="drinks" data-d="-1" aria-label="One drink less">−</button><b>${s.drinks}</b><button class="btn ghost sm" data-act="wk" data-k="drinks" data-d="1" aria-label="One drink more">+</button></li>
+    </ul>
+  </div>
+  <div class="card"><div class="row sp"><h3 style="margin:0">Blood tests</h3><button class="btn ghost sm" data-act="lab">Add result</button></div>
+    ${Object.keys(latest).length ? html`<ul class="list">${Object.entries(latest).map(([id, arr]) => { const l = arr[arr.length - 1], r = C.readLab(id, l.v, st.profile.sex); return html`<li style="align-items:flex-start"><span class="grow1"><b>${C.LABS[id].name}</b><div class="lvl-${r.level}"><b>${l.v}</b> ${C.LABS[id].unit}</div><div class="small lvl-${r.level}">${r.text}</div>${r.action ? html`<div class="small soft">${r.action}</div>` : ""}<div class="tiny soft">${arr.map((x) => x.v).join(" → ")} · ${shortDay(l.d)}</div></span><button class="link" data-act="dellab" data-id="${l.uid}">Delete</button></li>`; })}</ul>`
+    : html`<p class="small soft">Test, don't guess. A useful first panel to ask your GP or a lab for: vitamin D, B12, ferritin, HbA1c, LDL, and an omega-3 index (finger-prick kit). Add the results here and the coach reads them.</p>`}
+  </div>
+  <div class="card"><div class="row sp"><h3 style="margin:0">Supplement stack</h3><button class="btn ghost sm" data-act="supp">Add</button></div>
+    ${warn.map((x) => html`<div class="alert ${x.level}"><b>${x.level === "stop" ? "Stop" : x.level === "warn" ? "Check" : "Tip"}</b><span>${x.text}</span></div>`)}
+    ${st.stack.length ? html`<ul class="list" style="margin-top:6px">${st.stack.map((x) => html`<li style="align-items:flex-start"><span class="grow1"><b>${pillName(x)}</b> <span class="soft small">${pillDose(x)} · ${C.SLOTS[x.slot]}</span> ${C.NUTR[x.n].ev ? html`<span class="pill ${C.NUTR[x.n].ev}">evidence: ${C.NUTR[x.n].ev}</span>` : ""}<div class="small soft">${C.NUTR[x.n].why}</div></span><button class="link" data-act="delsupp" data-id="${x.id}">Remove</button></li>`)}</ul>`
+    : html`<p class="small soft">Empty. The coach checks every dose you add against the EU upper limits and against the other things you take.</p>`}
+  </div>
+  <div class="card"><h3>Medicines (checked against your stack)</h3>
+    ${[["anticoag", "Blood thinners"], ["thyroid", "Thyroid medicine"], ["antibiotic", "Antibiotics right now"], ["other", "Other prescription medicine"]].map(([k, n]) => html`<label class="check"><input type="checkbox" data-med="${k}" ${meds[k] ? new Raw("checked") : ""}>${n}</label>`)}
+    ${st.profile.sex !== "m" ? html`<label class="check"><input type="checkbox" data-med="pregnant" ${st.profile.pregnant ? new Raw("checked") : ""}>Pregnant or trying</label>` : ""}
+    <p class="tiny soft">Stays on this phone. Not medical advice: ranges are general adult references; your lab's own ranges, your GP and your pharmacist come first.</p>
+  </div>
+  <button class="link" data-act="ask" data-c="ortho">Ask the orthomolecular coach →</button>`);
+}
+
+// ---------- GROW ----------
+function rGrow() {
+  const m = st.money, c = st.grow.cycle, wk = weekKey(today), ticks = st.grow.ticks[wk] || {};
+  const f = m.income ? C.fiPlan(m) : null, lv = m.income ? C.levers(m) : [];
+  const age = +st.profile.age, coast = f && age && age < 60 ? C.coastFI((m.fiSpend || m.spend) * 12, m.swr, m.ret, 60 - age) : null;
+  const fiDate = f && f.months !== Infinity ? (() => { const d = C.parseDay(today); d.setMonth(d.getMonth() + f.months); return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }); })() : "";
+  put($("#v-grow"), html`
+  <div class="card b"><div class="kick">12-week plan</div>
+    ${c ? (() => { const n = C.cycleWeek(c, today), sc = C.execScore(c, ticks); return html`
+      <div class="row sp"><h2>Week ${Math.min(n, 12)} of 12</h2><span class="soft small">from ${shortDay(c.start)}</span></div>
+      <div class="bar b"><i style="width:${Math.min(100, n / 12 * 100)}%"></i></div>
+      ${n > 12 ? html`<div class="alert"><b>Done</b><span>Twelve weeks are up. Look back in your weekly reviews, then start the next plan.</span></div>` : ""}
+      ${c.goals.map((g) => html`<h3>${g.text}</h3>${g.lag ? html`<p class="small soft">Result: ${g.lag}</p>` : ""}
+        <ul class="list">${g.leads.map((l) => html`<li><span class="grow1"><b>${l.text}</b><div class="soft tiny">${(ticks[l.id] || 0)}/${l.perWeek} this week</div></span><button class="btn ghost sm" data-act="lead" data-id="${l.id}" data-d="-1" aria-label="One less">−</button><button class="btn b sm" data-act="lead" data-id="${l.id}" data-d="1" aria-label="One more">+1</button></li>`)}</ul>`)}
+      <div class="row sp small" style="margin-top:10px"><span>Execution this week</span><b>${Math.round((sc || 0) * 100)}%</b></div>
+      <div class="chips" style="margin-top:8px">${pastWeeks(c).map((x) => html`<span class="pill" title="${x.w}">${shortDay(x.w)}: ${Math.round(x.s * 100)}%</span>`)}</div>
+      <div class="row" style="margin-top:12px"><button class="link" data-act="plan">Edit plan</button><button class="link" data-act="endplan">Start a new plan</button></div>`; })()
+    : html`<h2>What would make the next 12 weeks a win?</h2>
+      <p class="small soft">Pick 1–3 goals. For each, write the result you can count, and 1–3 actions <i>you control</i> with how often per week. The coach tracks the actions; the results follow.</p>
+      <button class="btn b" data-act="plan">Make my plan</button>`}
+  </div>
+  <div class="card b"><div class="kick">FIRE</div>
+    ${f ? html`<div class="row sp"><div><div class="big">${eur(f.goal)}</div><div class="soft small">your FI number at ${(m.swr * 100).toFixed(1)}% withdrawal</div></div></div>
+      <div class="bar b" style="margin-top:10px"><i style="width:${Math.round(f.progress * 100)}%"></i></div>
+      <div class="stat"><div><b>${Math.round(f.progress * 100)}%</b><span>of the way</span></div><div><b>${Math.round(f.rate * 100)}%</b><span>savings rate</span></div><div><b>${f.months === Infinity ? "–" : (f.months / 12).toFixed(1)}</b><span>years to FI${fiDate ? " · " + fiDate : ""}</span></div></div>
+      ${coast ? html`<p class="small" style="margin-top:10px">Coast FI (stop saving, retire at 60): <b>${eur(coast)}</b>${m.nw >= coast ? " — reached ✓" : ""}</p>` : ""}
+      <h3>Levers</h3><ul class="list">${lv.map((l) => html`<li><span class="grow1">${l.text}</span><b>${l.gain === 0 ? "–" : Math.abs(l.gain) + " months " + (l.gain > 0 ? "sooner" : "later")}</b></li>`)}</ul>`
+    : html`<p class="small soft">Four numbers give you a date: what you earn and spend in a month, what you have invested, and what you'd spend in a year once free.</p>`}
+    <h3>Your numbers</h3>
+    <div class="form" data-money>
+      <div class="two"><label>Net income / month<input inputmode="decimal" data-m="income" value="${m.income || ""}" placeholder="€"></label><label>Spending / month<input inputmode="decimal" data-m="spend" value="${m.spend || ""}" placeholder="€"></label></div>
+      <div class="two"><label>Invested now<input inputmode="decimal" data-m="nw" value="${m.nw || ""}" placeholder="€ (not your home)"></label><label>Spending once free<input inputmode="decimal" data-m="fiSpend" value="${m.fiSpend || ""}" placeholder="same as now"></label></div>
+      <div class="two"><label>Real return / year<select data-m="ret">${[0.03, 0.04, 0.05, 0.06].map((r) => html`<option value="${r}" ${m.ret === r ? new Raw("selected") : ""}>${r * 100}% after inflation</option>`)}</select></label><label>Withdrawal rate<select data-m="swr">${[0.03, 0.0325, 0.035, 0.04].map((r) => html`<option value="${r}" ${m.swr === r ? new Raw("selected") : ""}>${(r * 100).toFixed(r === 0.0325 ? 2 : 1)}%</option>`)}</select></label></div>
+    </div>
+    <p class="tiny soft">3.5% is a cautious rate for a retirement that may last 50 years. Wealth tax and fund costs lower your real return: pick the lower one if unsure. Education, not financial advice.</p>
+  </div>
+  <div class="card"><div class="row sp"><h3 style="margin:0">Monthly log</h3><button class="btn ghost sm" data-act="month" ${m.income ? "" : new Raw("disabled")}>Log ${C.parseDay(today).toLocaleDateString("en-GB", { month: "long" })}</button></div>
+    ${m.months.length ? html`<table class="t1" style="margin-top:6px"><tr><th>Month</th><th>Saved</th><th>Rate</th><th>Invested</th></tr>${m.months.slice(-6).reverse().map((x) => html`<tr><td>${x.m}</td><td>${eur(x.income - x.spend)}</td><td>${Math.round(C.savingsRate(x.income, x.spend) * 100)}%</td><td>${eur(x.nw)}</td></tr>`)}</table>`
+    : html`<p class="small soft">Once a month, log your numbers: the trend in your savings rate is the thing to watch.</p>`}
+  </div>
+  <button class="link" data-act="ask" data-c="business">Ask the business coach →</button>`);
+}
+function pastWeeks(c) {
+  const out = []; for (let w = weekKey(c.start); w < weekKey(today); w = addDays(w, 7)) { const s = C.execScore(c, st.grow.ticks[w] || {}); if (s != null) out.push({ w, s }); }
+  return out.slice(-12);
+}
+function planSheet() {
+  const c = st.grow.cycle || { goals: [] }, g = [0, 1, 2].map((i) => c.goals[i] || { id: uid(), text: "", lag: "", leads: [] });
+  openSheet("12-week plan", () => html`<form class="form" data-form="plan">
+    <p class="small soft">Examples: “Grow freelance income” → result “€2,000 more a month” → actions “Send 5 pitches”, “Publish 1 case study”. “Get promoted” → “Promotion talk in March” → “2 hours deep work on the key project ×4”.</p>
+    ${g.map((x, i) => html`<div class="card" style="padding:12px"><div class="kick b">Goal ${i + 1}${i ? " (optional)" : ""}</div>
+      <input name="g${i}" value="${x.text}" placeholder="Goal" maxlength="80"><input name="lag${i}" value="${x.lag}" placeholder="Result you can count" maxlength="80" style="margin-top:8px">
+      ${[0, 1, 2].map((j) => { const l = x.leads[j] || { text: "", perWeek: 3 }; return html`<div class="row" style="margin-top:8px"><input name="l${i}_${j}" value="${l.text}" placeholder="Weekly action you control" maxlength="60" style="flex:1"><select name="n${i}_${j}" style="width:84px" aria-label="Times per week">${[1, 2, 3, 4, 5, 7, 10].map((n) => html`<option value="${n}" ${+l.perWeek === n ? new Raw("selected") : ""}>${n}×</option>`)}</select></div>`; })}
+    </div>`)}</form>`, false, () => {
+    const fm = $("form[data-form=plan]"), fd = new FormData(fm), goals = [];
+    g.forEach((x, i) => {
+      const text = String(fd.get("g" + i) || "").trim(); if (!text) return;
+      const leads = [0, 1, 2].map((j) => ({ id: (x.leads[j] && x.leads[j].id) || uid(), text: String(fd.get("l" + i + "_" + j) || "").trim(), perWeek: +fd.get("n" + i + "_" + j) || 1 })).filter((l) => l.text);
+      goals.push({ id: x.id, text, lag: String(fd.get("lag" + i) || "").trim(), leads });
+    });
+    if (!goals.length || !goals.some((x) => x.leads.length)) { toast("Add a goal with at least one weekly action"); return false; }
+    st.grow.cycle = { start: (st.grow.cycle && st.grow.cycle.start) || weekKey(today), goals }; save(); render();
+  }, "Save plan");
+}
+
+// ---------- WEEK ----------
+function rWeek() {
+  const s = C.weekStats(st, today), wk = weekKey(today), rv = st.reviews.find((r) => r.w === wk);
+  const live = !!st.proof && !/github\.io$/.test(location.hostname);
+  const ctx = C.coachContext(st, askCoach, today), left = 20 - (st.asks.d === today ? st.asks.n : 0);
+  put($("#v-week"), html`
+  <div class="card"><h3>Week of ${shortDay(wk)}</h3>
+    <table class="t1"><tr><th></th><th>Done</th><th>Aim</th></tr>
+      <tr><td><span class="kick t">Trainer</span> Strength</td><td>${s.lifts}</td><td>${s.liftsPlan}</td></tr>
+      <tr><td>Cardio minutes</td><td>${s.cardio}</td><td>${s.cardioPlan}</td></tr>
+      <tr><td>Interval session</td><td>${s.intervals ? "✓" : "–"}</td><td>1</td></tr>
+      <tr><td><span class="kick o">Ortho</span> Plants</td><td>${s.plants}</td><td>30</td></tr>
+      <tr><td>Oily fish</td><td>${s.fish}</td><td>2</td></tr>
+      <tr><td>Protein days</td><td>${s.protDays}</td><td>7</td></tr>
+      <tr><td>Supplements taken</td><td>${s.pills == null ? "–" : Math.round(s.pills * 100) + "%"}</td><td>${s.pills == null ? "–" : "100%"}</td></tr>
+      <tr><td><span class="kick b">Coach</span> Execution</td><td>${s.exec == null ? "–" : Math.round(s.exec * 100) + "%"}</td><td>85%</td></tr>
+      <tr><td>Average sleep</td><td>${s.sleep ? s.sleep.toFixed(1) + " h" : "–"}</td><td>7–9 h</td></tr>
+    </table>
+  </div>
+  <div class="card"><h3>Weekly review</h3>
+    <form class="form" data-form="review">
+      <label>Wins this week<textarea name="wins" maxlength="400" placeholder="Big or small">${rv ? rv.wins : ""}</textarea></label>
+      <label>What moved the needle, what didn't<textarea name="lesson" maxlength="400">${rv ? rv.lesson : ""}</textarea></label>
+      <label>Next week's one big bet<input name="bet" maxlength="120" value="${rv ? rv.bet : ""}" placeholder="The action that makes everything else easier"></label>
+      <button class="btn">${rv ? "Update review" : "Save review"}</button>
+    </form>
+  </div>
+  <div class="card" id="ask"><h3>Ask a coach</h3>
+    <div class="chips">${[["trainer", "Trainer", "t"], ["ortho", "Ortho", "o"], ["business", "Business", "b"]].map(([k, n, c]) => html`<button class="chip ${c}" aria-pressed="${askCoach === k}" data-act="coach" data-c="${k}">${n}</button>`)}</div>
+    ${live ? html`
+      <div id="chat">${chat.filter((x) => x.coach === askCoach).map((x) => html`<div class="bubble ${x.who === "me" ? "me" : ""}">${x.text}</div>`)}</div>
+      <form class="form" data-form="ask" style="margin-top:10px"><textarea name="q" maxlength="500" placeholder="${askCoach === "trainer" ? "My shoulder aches on overhead press: what should I change?" : askCoach === "ortho" ? "My vitamin D is 38. What do you suggest?" : "Which lever should I pull first to reach FI sooner?"}"></textarea>
+        <div class="row sp"><span class="tiny soft">${left} questions left today</span><button class="btn" ${left > 0 ? "" : new Raw("disabled")}>Ask</button></div></form>`
+    : html`<p class="small soft">${st.proof ? "The coaches answer on the Cloudflare copy of the app (almanac-dgf.pages.dev/stoa/)." : "Connect Claude once in settings (Radar's passphrase) and open the app from the Cloudflare site. Until then, the tabs above coach you without it."}</p>${st.proof ? "" : html`<button class="btn ghost sm" data-act="settings">Connect</button>`}`}
+    <details style="margin-top:8px"><summary>What the coach sees</summary><pre class="ctx">${ctx}</pre><p class="tiny soft">Only this text and your question go to Claude (Anthropic), through this app's server, when you tap Ask. Nothing is sent otherwise.</p></details>
+  </div>
+  ${st.reviews.length ? html`<div class="card"><h3>Past reviews</h3>${st.reviews.slice(-6).reverse().map((r) => html`<p class="small"><b>${shortDay(r.w)}</b> · ${r.bet ? "Bet: " + r.bet : ""}<br><span class="soft">${r.wins}</span></p>`)}</div>` : ""}`);
+}
+async function ask(q) {
+  q = String(q || "").trim().slice(0, 500); if (!q) return;
+  if (st.asks.d !== today) st.asks = { d: today, n: 0 };
+  if (st.asks.n >= 20) { toast("That's 20 questions today: back tomorrow"); return; }
+  const coach = askCoach, history = chat.filter((x) => x.coach === coach).slice(-6).map((x) => ({ who: x.who, text: x.text }));
+  chat.push({ coach, who: "me", text: q }); chat.push({ coach, who: "coach", text: "…" }); rWeek();
+  const slot = chat[chat.length - 1];
+  try {
+    const body = JSON.stringify({ coach, q, ctx: C.coachContext(st, coach, today), history });
+    const t = String(Math.floor(Date.now() / 1000));
+    const key = await crypto.subtle.importKey("raw", unhex(st.proof), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t + "\n/api/stoa\n" + body)));
+    // redirect: "manual": an expired Cloudflare Access sign-in shows up as a redirect, not a CORS error
+    const r = await fetch("/api/stoa", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json", "X-Radar-Time": t, "X-Radar-Sig": sig }, body });
+    const isJson = /json/.test(r.headers.get("Content-Type") || "");
+    if (r.type === "opaqueredirect" || ((r.status === 401 || r.status === 403) && !isJson)) slot.text = "Your Cloudflare sign-in has expired: reload the app to sign in again.";
+    else if (!r.ok) slot.text = "The coach couldn't answer (" + r.status + "). Try again later.";
+    else { const j = await r.json(); slot.text = String(j.say || "").slice(0, 2000) || "No answer."; st.asks.n++; save(); }
+  } catch (e) { slot.text = "No connection to the coach right now."; }
+  if (tab === "week") rWeek();
+}
+const hex = (u) => Array.from(new Uint8Array(u), (c) => c.toString(16).padStart(2, "0")).join("");
+const unhex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+// ---------- sheets ----------
+let sheetSave = null, sheetBody = null;
+function openSheet(title, body, full, onSave, saveLabel) {
+  sheetBody = body; sheetSave = onSave || null;
+  const d = $("#sheet"); d.classList.toggle("full", !!full);
+  put($("#sheetIn"), html`<div class="sheet-h"><h2>${title}</h2><button class="ib" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="sheet-b" id="sheetB">${body()}</div>
+    <div class="sheet-f">${live && full ? html`<button class="btn ghost" data-act="close">Cancel</button><button class="btn t" data-act="finish">Finish session</button>` : onSave ? html`<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="sheetsave">${saveLabel || "Save"}</button>` : html`<button class="btn" data-act="close">Done</button>`}</div>`);
+  if (!d.open) d.showModal();
+}
+function closeSheet() { const d = $("#sheet"); if (d.open) d.close(); clearInterval(restTimer); }
+$("#sheet").addEventListener("close", () => { live = null; clearInterval(restTimer); });
+$("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet" && !live) closeSheet(); });
+
+function cardioSheet() {
+  let kind = "z2", mins = 30;
+  openSheet("Log cardio", () => html`<div class="form">
+    <label>Kind<div class="chips">${Object.entries(CARDIO).map(([k, v]) => html`<button type="button" class="chip t" aria-pressed="${kind === k}" data-pick="kind" data-v="${k}">${v}</button>`)}</div></label>
+    <label>Minutes<div class="chips">${[20, 30, 45, 60, 90].map((m) => html`<button type="button" class="chip t" aria-pressed="${mins === m}" data-pick="mins" data-v="${m}">${m}</button>`)}</div><input id="cMin" inputmode="numeric" value="${mins}" aria-label="Minutes"></label>
+    <p class="small soft">Sport sessions (a wing or surf session, a game) count as cardio minutes. Intervals: 4 × 4 minutes hard, 3 easy between.</p></div>`, false, () => {
+    const m = Math.round(num($("#cMin").value)); if (m <= 0) { toast("How many minutes?"); return false; }
+    st.logs.push({ id: uid(), d: today, type: "cardio", kind, mins: Math.min(600, m) }); save(); toast("Cardio saved"); render();
+  });
+  $("#sheetB").onclick = (e) => { const b = e.target.closest("[data-pick]"); if (!b) return; if (b.dataset.pick === "kind") kind = b.dataset.v; else { mins = +b.dataset.v; } $$("[data-pick=" + b.dataset.pick + "]").forEach((x) => x.setAttribute("aria-pressed", x === b)); if (b.dataset.pick === "mins") $("#cMin").value = mins; };
+}
+function benchSheet() {
+  openSheet("Test day", () => html`<p class="small soft">Fill in what you tested; skip the rest. Fresh, warmed up, same conditions each time.</p><div class="form">${BENCH.map(([k, n, u]) => html`<label>${n}${u ? " (" + u + ")" : ""}<input inputmode="decimal" data-b="${k}"></label>`)}</div>`, false, () => {
+    const v = {}; BENCH.forEach(([k]) => { const x = num($(`[data-b=${k}]`).value); if (x) v[k] = x; });
+    if (!Object.keys(v).length) { toast("Fill in at least one"); return false; }
+    st.bench.push({ d: today, v }); if (v.weight) st.profile.weight = v.weight; save(); render();
+  });
+}
+function labSheet() {
+  openSheet("Add a blood test", () => html`<div class="form">
+    <label>Test<select id="lId">${Object.entries(C.LABS).map(([k, v]) => html`<option value="${k}">${v.name} (${v.unit})</option>`)}</select></label>
+    <div class="two"><label>Result<input id="lV" inputmode="decimal"></label><label>Date<input id="lD" type="date" value="${today}"></label></div>
+    <p class="tiny soft">Check the unit on your lab report: some labs give vitamin D in ng/mL (multiply by 2.5 for nmol/L).</p></div>`, false, () => {
+    const v = num($("#lV").value); if (!v) { toast("Enter the result"); return false; }
+    st.labs.push({ id: $("#lId").value, v, d: $("#lD").value || today, uid: uid() }); save(); render();
+  });
+}
+function suppSheet() {
+  openSheet("Add a supplement", () => html`<div class="form">
+    <label>What<select id="sN">${Object.entries(C.NUTR).map(([k, v]) => html`<option value="${k}">${v.name}${v.ul ? " · EU limit " + v.ul + " " + v.unit : ""}</option>`)}</select></label>
+    <label id="sNameL" hidden>Name<input id="sName" maxlength="40" placeholder="e.g. Ashwagandha"></label>
+    <div class="two"><label>Dose<input id="sD" inputmode="decimal"></label><label>Unit<select id="sU"></select></label></div>
+    <label>When<select id="sS">${Object.entries(C.SLOTS).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select></label>
+    <p class="small soft" id="sWhy"></p></div>`, false, () => {
+    const n = $("#sN").value, dose = num($("#sD").value); if (!dose) { toast("Enter the dose from the label"); return false; }
+    st.stack.push({ id: uid(), n, dose, unit: $("#sU").value, slot: $("#sS").value, name: n === "other" ? ($("#sName").value.trim().slice(0, 40) || "Other") : "" }); save(); render();
+  });
+  const upd = () => { const n = $("#sN").value, N = C.NUTR[n]; $("#sU").replaceChildren(...[N.unit || "mg", ...Object.keys(N.alt || {})].concat(n === "other" ? ["µg", "g", "capsule"] : []).map((u) => new Option(u, u))); $("#sS").value = N.slot; $("#sWhy").textContent = N.why; $("#sNameL").hidden = n !== "other"; };
+  $("#sN").onchange = upd; upd();
+}
+function settingsSheet() {
+  const p = st.profile;
+  openSheet("You", () => html`<div class="form">
+    <p class="small soft">Your coaches use this for protein, heart-rate zones, lab ranges and Coast FI. It stays on this phone.</p>
+    <div class="two"><label>Age<input id="pA" inputmode="numeric" value="${p.age}"></label><label>Sex (for lab ranges)<select id="pS"><option value="">–</option><option value="m" ${p.sex === "m" ? new Raw("selected") : ""}>Male</option><option value="f" ${p.sex === "f" ? new Raw("selected") : ""}>Female</option></select></label></div>
+    <div class="two"><label>Weight (kg)<input id="pW" inputmode="decimal" value="${p.weight}"></label><label>Height (cm)<input id="pH" inputmode="numeric" value="${p.height}"></label></div>
+    <label>Look<select id="pT"><option value="">Follow the phone</option><option value="light" ${theme === "light" ? new Raw("selected") : ""}>Light</option><option value="dark" ${theme === "dark" ? new Raw("selected") : ""}>Dark</option></select></label>
+    <h3>Coaching by Claude</h3>
+    <p class="small soft" id="pPN">${st.proof ? "Connected. Questions in Week go to Claude when the app runs on the Cloudflare site." : "Type Radar's passphrase once. Only a signing key is kept on this phone; it can't open Radar's data."}</p>
+    <div class="row"><input id="pP" type="password" autocomplete="off" placeholder="Passphrase" style="flex:1"><button type="button" class="btn ghost sm" data-act="connect">Connect</button></div>
+    ${st.proof ? html`<button type="button" class="link" data-act="disconnect">Disconnect</button>` : ""}
+    <h3>Backup</h3>
+    <p class="small soft">Everything lives on this phone. Save a copy now and then.</p>
+    <div class="row"><button type="button" class="btn ghost sm" data-act="export">Save a backup</button><label class="btn ghost sm" style="display:inline-flex;color:var(--ink);font-size:14px">Restore<input type="file" accept="application/json,.json" id="pImp" hidden></label></div>
+    <button type="button" class="link" data-act="wipe" style="margin-top:6px">Erase everything</button>
+  </div>`, false, () => {
+    p.age = Math.round(num($("#pA").value)) || ""; p.sex = $("#pS").value; p.weight = num($("#pW").value) || ""; p.height = Math.round(num($("#pH").value)) || "";
+    const t = $("#pT").value; localStorage.setItem("stoa-theme", t); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    st.setup = true; save(); render();
+  });
+  $("#pImp").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const j = JSON.parse(await f.text()); if (!j || j.v !== 1 || !Array.isArray(j.logs)) throw 0; if (!confirm("Replace everything on this phone with this backup?")) return; st = merge(C.fresh(), j); save(); closeSheet(); render(); toast("Backup restored"); }
+    catch (x) { toast("That file isn't a Stoa backup"); }
+  };
+}
+async function connect() {
+  // Same derivation as Radar (radar/js/vault.js): keep only the proof key, which signs requests and opens nothing.
+  const pass = $("#pP").value.trim().toLowerCase().replace(/\s+/g, ""), te = new TextEncoder(), sub = crypto.subtle;
+  if (!pass || !sub) return;
+  $("#pPN").textContent = "Checking…";
+  try {
+    const m = await (await fetch("../radar/vault.json", { cache: "no-store" })).json();
+    const base = await sub.importKey("raw", te.encode(pass), "PBKDF2", false, ["deriveBits"]);
+    const bits = await sub.deriveBits({ name: "PBKDF2", salt: unb64(m.salt), iterations: m.iter, hash: "SHA-256" }, base, 256);
+    const aes = await sub.importKey("raw", bits, { name: "AES-GCM" }, false, ["decrypt"]);
+    const ok = new TextDecoder().decode(await sub.decrypt({ name: "AES-GCM", iv: unb64(m.check.iv), additionalData: te.encode("check") }, aes, unb64(m.check.ct)));
+    if (ok !== "radar-ok") throw new Error("wrong");
+    const hk = await sub.importKey("raw", bits, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    st.proof = hex(await sub.sign("HMAC", hk, te.encode("radar-auth-v1"))); save();
+    $("#pP").value = ""; $("#pPN").textContent = "Connected.";
+  } catch (e) { $("#pPN").textContent = "That passphrase didn't work."; }
+}
+
+// ---------- actions ----------
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, d = b.dataset;
+  if (a === "go") go(d.to);
+  else if (a === "settings") settingsSheet();
+  else if (a === "close") { if (live && Object.values(live.sets).some((r) => r.some((x) => x.done)) && !confirm("Leave without saving this session?")) return; closeSheet(); }
+  else if (a === "sheetsave") { if (sheetSave && sheetSave() !== false) closeSheet(); }
+  else if (a === "start") startSession();
+  else if (a === "setok") setDone(d.p, +d.i);
+  else if (a === "restoff") { clearInterval(restTimer); $("#rest").hidden = true; }
+  else if (a === "finish") finishSession();
+  else if (a === "cardio") cardioSheet();
+  else if (a === "bench") benchSheet();
+  else if (a === "lab") labSheet();
+  else if (a === "supp") suppSheet();
+  else if (a === "plan") planSheet();
+  else if (a === "connect") connect();
+  else if (a === "disconnect") { st.proof = ""; save(); closeSheet(); render(); }
+  else if (a === "export") { const blob = new Blob([JSON.stringify(st, null, 1)], { type: "application/json" }); const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = "stoa-backup-" + today + ".json"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  else if (a === "wipe") { if (confirm("Erase all Stoa data on this phone? Save a backup first if unsure.")) { st = C.fresh(); save(); closeSheet(); render(); } }
+  else if (a === "ci") { st.checkins[today] = { ...ci(), [d.k]: +d.v }; save(); render(); }
+  else if (a === "pill") { const t = st.taken[today] = st.taken[today] || [], i = t.indexOf(d.id); i < 0 ? t.push(d.id) : t.splice(i, 1); save(); render(); }
+  else if (a === "prot") { const f = st.food[today] = st.food[today] || {}; f.prot = f.prot === +d.n ? +d.n - 1 : +d.n; save(); render(); }
+  else if (a === "food") { const f = st.food[today] = st.food[today] || {}; f[d.k] = f[d.k] === +d.n ? +d.n - 1 : +d.n; save(); render(); }
+  else if (a === "wk") { const w = st.weekly[weekKey(today)] = st.weekly[weekKey(today)] || {}; w[d.k] = Math.max(0, (w[d.k] || 0) + +d.d); save(); render(); }
+  else if (a === "unplant") { const w = st.weekly[weekKey(today)], i = w.plants.indexOf(d.p); if (i >= 0) { w.plants.splice(i, 1); save(); render(); toast("Removed " + d.p, () => w.plants.splice(i, 0, d.p)); } }
+  else if (a === "lead") { const wk = weekKey(today), t = st.grow.ticks[wk] = st.grow.ticks[wk] || {}; t[d.id] = Math.max(0, (t[d.id] || 0) + +d.d); save(); render(); }
+  else if (a === "endplan") { if (confirm("Close this plan and start a new one? Its weekly scores stay in your reviews.")) { st.grow.cycle = null; save(); render(); planSheet(); } }
+  else if (a === "month") { const m = st.money, k = monthKey(today), i = m.months.findIndex((x) => x.m === k), row = { m: k, income: m.income, spend: m.spend, nw: m.nw }; i < 0 ? m.months.push(row) : (m.months[i] = row); save(); render(); toast("Logged " + k); }
+  else if (a === "dellog") delFrom(st.logs, (x) => x.id === d.id, "Log deleted");
+  else if (a === "dellab") delFrom(st.labs, (x) => x.uid === d.id, "Result deleted");
+  else if (a === "delsupp") delFrom(st.stack, (x) => x.id === d.id, "Supplement removed");
+  else if (a === "coach") { askCoach = d.c; rWeek(); }
+  else if (a === "ask") { askCoach = d.c; go("week"); setTimeout(() => $("#ask") && $("#ask").scrollIntoView({ behavior: "smooth" }), 50); }
+});
+function delFrom(arr, pred, msg) { const i = arr.findIndex(pred); if (i < 0) return; const [x] = arr.splice(i, 1); save(); render(); toast(msg, () => arr.splice(i, 0, x)); }
+document.addEventListener("submit", (e) => {
+  const f = e.target.closest("form[data-form]"); if (!f) return; e.preventDefault();
+  const fd = new FormData(f), k = f.dataset.form;
+  if (k === "plant") { const p = C.plantKey(fd.get("p")); if (!p) return; const w = st.weekly[weekKey(today)] = st.weekly[weekKey(today)] || {}; w.plants = w.plants || []; if (!w.plants.includes(p)) w.plants.push(p); save(); render(); const i = $("form[data-form=plant] input"); i && i.focus(); }
+  if (k === "review") { const r = { w: weekKey(today), d: today, wins: String(fd.get("wins") || "").trim(), lesson: String(fd.get("lesson") || "").trim(), bet: String(fd.get("bet") || "").trim() }; const i = st.reviews.findIndex((x) => x.w === r.w); i < 0 ? st.reviews.push(r) : (st.reviews[i] = r); save(); render(); toast("Review saved"); }
+  if (k === "ask") ask(fd.get("q"));
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.set) { st.train[t.dataset.set] = t.value; save(); render(); }
+  else if (t.dataset.m) { st.money[t.dataset.m] = num(t.value); save(); render(); }
+  else if (t.dataset.med) { if (t.dataset.med === "pregnant") st.profile.pregnant = t.checked; else st.profile.meds[t.dataset.med] = t.checked; save(); render(); }
+  else if (t.dataset.w || t.dataset.r) { const p = t.dataset.w || t.dataset.r, row = live && live.sets[p] && live.sets[p][+t.dataset.i]; if (row) row[t.dataset.w ? "w" : "r"] = t.value; }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act=tday],[data-act=tset]"); if (!b) return;
+  if (b.dataset.act === "tday") { const i = +b.dataset.i, ds = st.train.days, j = ds.indexOf(i); if (j < 0) ds.push(i); else if (ds.length > 1) ds.splice(j, 1); ds.sort(); }
+  else st.train[b.dataset.k] = +b.dataset.v;
+  save(); render();
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && dayKey() !== today && !live) render(); });
+render();
+</script>
+</body></html>
