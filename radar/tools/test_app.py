@@ -140,7 +140,7 @@ def build_site():
     subprocess.run(["node", tool, "lock"], capture_output=True, text=True, env=env, check=True)
     shutil.rmtree(plain)
     meta = json.load(open(os.path.join(SITE, "radar", "vault.json")))
-    json.dump({"budget": 5, "spent": 1.2, "mode": "api", "month": DAY(0)[:7], "updated": DAY(0) + "T08:00:00Z",
+    json.dump({"budget": 5, "spent": 1.2, "mode": "api", "by_task": {"daily": [3, 0.24], "concerts": [1, 0.021], "app": [2, 0.03]}, "month": DAY(0)[:7], "updated": DAY(0) + "T08:00:00Z",
                "tasks": {"daily": {"at": DAY(0) + "T05:52:00Z", "result": "ok", "cost": 0.12, "added": 9}, "courses": {"at": DAY(0) + "T08:00:00Z", "result": "ok", "cost": 0.05, "added": 0},
                          "work": {"at": DAY(0) + "T07:00:00Z", "result": "ok", "cost": 0.1, "added": 4}},
                "quality": {"courses": [{"at": DAY(-4), "added": 6, "ok": True}, {"at": DAY(-1), "added": 0, "ok": True}, {"at": DAY(0), "added": 0, "ok": True}],
@@ -817,6 +817,14 @@ def tabs_suite(browser, site, scheme):
     st = json.loads(page.evaluate("localStorage.getItem('radar-settings')"))
     check(st["notify"]["weekend"] is False and st["budget"] == 3, "%s: settings kept on the phone" % scheme)
     shot(page, "settings-%s.png" % scheme)
+    page.locator("details.st-cost summary").click(); page.wait_for_timeout(200)
+    ct = page.inner_text("details.st-cost")
+    check("Daily update" in ct and "3 runs" in ct and "Asked from the phone" in ct and "Not split" in ct and "$0.91" in ct,
+          "%s: cost per search adds up to the month total %r" % (scheme, ct))
+    page.locator("details.st-cost").scroll_into_view_if_needed(); shot(page, "settings-cost-%s.png" % scheme)
+    page.set_viewport_size({"width": 320, "height": 700}); page.wait_for_timeout(200)
+    page.locator("details.st-cost").scroll_into_view_if_needed(); shot(page, "settings-cost-320-%s.png" % scheme)
+    page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(4500)
     sn = [n for n in m.notes if n.get("label") == "radar-settings"]
     check(sn and '"weekend": false' in unseal(sn[-1]["body"]).replace('":false', '": false'), "%s: settings sent sealed" % scheme)

@@ -480,3 +480,11 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   concert check), thumbs up ("more like this") and Not for me (hidden, Undo) are kept in `radar-music` and travel in
   radar-track as `music` [{id, name, v: 2 | 1 | 0 | -1}] → `interests.musicFeedback` (last 120). Rows are fresh-tracked
   as `m:<id>` (kind music) and count toward the You number; jump button "Music".
+
+## Spending (13 Dec)
+- Runs started by hand (`workflow_dispatch`) skip the 25% low-priority reserve but still stop at the paced monthly cap.
+- `spend.json` keeps `by_task` {month: {task: [runs, cost]}} (last 3 months; phone calls as `app`); `status.json` copies
+  this month's into `by_task`, and Settings › Status shows "Cost per search this month". Spend from before 13 Dec shows
+  as "Not split", so the rows always add up to the month total (`radar/tools/test_cost.py`, test_app checks it).
+- A manual dispatch can be dropped from the queue (concurrency group `radar-data` keeps one pending run) when a
+  "Radar note" run arrives at the same moment: check `gh run list -e workflow_dispatch` and start it again.

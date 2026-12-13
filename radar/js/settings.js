@@ -22,7 +22,7 @@ const NOTIFY = [
 const TASKS = [
   ["work", "Work search", "Tuesdays and Fridays, about $0.10 a run."],
   ["finds", "Second-hand finds", "Every morning, about $0.05 a run, plus an hourly wingfoil check that only calls Claude for new ads (about $0.03, at most 6 a day)."],
-  ["concerts", "Concert check", "Sundays, about $0.06 a run."],
+  ["concerts", "Concert check", "Sundays: concerts, handpan and 5 music suggestions, up to $0.09 a run."],
   ["bucket", "Bucket-list check", "4 times a week, 3 wishes a run, about $0.08 a run."],
   ["watch", "Watching", "4 times a week, 2 monitors a run, about $0.06 a run."],
   ["courses", "Courses", "Wednesdays and Sundays, fun courses for Discover › Courses, about $0.06 a run."],
@@ -104,6 +104,24 @@ function qualityLine(st, k) {
   return parts.length ? html`<small class="st-q${stuck ? " bad" : ""}">${parts.join(", ")}${stuck ? " (stuck)" : ""}</small>` : "";
 }
 
+// Per-search cost this month (status.json by_task {task: [runs, cost]}, counted since 13 Dec). The rows plus
+// "Not split" always add up to the total above, so the two numbers can't disagree.
+export function costRows(st) {
+  const bt = (st && st.by_task) || {}, spent = +(st && st.spent || 0);
+  const rows = Object.keys(bt).filter((k) => Array.isArray(bt[k]) && +bt[k][1] > 0)
+    .map((k) => ({ name: k === "app" ? "Asked from the phone" : TASK_NAMES[k] || "Other", runs: +bt[k][0] || 0, cost: +bt[k][1] }))
+    .sort((a, b) => b.cost - a.cost);
+  const split = rows.reduce((s, r) => s + r.cost, 0), rest = Math.round((spent - split) * 1000) / 1000;
+  if (rest >= 0.005) rows.push({ name: "Not split (before 13 Dec)", runs: 0, cost: rest });
+  return rows;
+}
+function costHTML(st) {
+  if (st.mode === "subscription") return "";
+  const rows = costRows(st);
+  if (!rows.length) return "";
+  return html`<details class="st-cost"><summary>Cost per search this month</summary><ul class="st-tasks">${rows.map((r) => html`<li><span>${r.name}${r.runs ? html`<small class="st-q">${r.runs + (r.runs === 1 ? " run" : " runs") + " · ~$" + (r.cost / r.runs).toFixed(3) + " each"}</small>` : ""}</span><small><b>$${r.cost.toFixed(2)}</b></small></li>`)}</ul></details>`;
+}
+
 function drawStatus() {
   const box = $("status"), st = status;
   const waiting = outboxCount(), why = outboxWhy();
@@ -117,7 +135,7 @@ function drawStatus() {
   const bad = tasks.filter((k) => st.tasks[k].result === "failed");
   put(box, html`
     <div class="st-spend"><div class="st-row"><b>${st.mode === "subscription" ? "Your Claude subscription" : "$" + spent.toFixed(2) + " of $" + b + " this month"}</b><small>${st.mode === "subscription" ? "Nothing billed per use" : pct + "%"}</small></div>
-      ${st.mode === "subscription" ? "" : html`<div class="bar" role="img" aria-label="${pct}% of the monthly budget used"><i style="width:${pct}%"></i></div>`}</div>
+      ${st.mode === "subscription" ? "" : html`<div class="bar" role="img" aria-label="${pct}% of the monthly budget used"><i style="width:${pct}%"></i></div>`}${costHTML(st)}</div>
     <ul class="st-tasks">${tasks.map((k) => html`<li><span>${TASK_NAMES[k]}${qualityLine(st, k)}</span><small class="${st.tasks[k].result === "failed" ? "bad" : ""}">${res(st.tasks[k].result)} ${ago(st.tasks[k].at)}${st.tasks[k].cost ? ", $" + (+st.tasks[k].cost).toFixed(2) : ""}</small></li>`)}</ul>
     ${(st.alerted || {}).key && tasks.some((k) => st.tasks[k].result === "failed") ? html`<p class="st-warn">The searches can't reach Claude: the API key was refused or the credit ran out. Make a new key at console.anthropic.com and save it as ANTHROPIC_API_KEY in the repo's Actions secrets.</p>` : ""}
     ${bad.length ? html`<p class="st-warn">${bad.map((k) => TASK_NAMES[k]).join(" and ")} didn't finish last time; Radar tries again on the next run.</p>` : ""}

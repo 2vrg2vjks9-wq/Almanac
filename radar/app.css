@@ -733,3 +733,7 @@ body:has(#undoBar.show) .new-jump { opacity: 0; pointer-events: none; }
 .rec .acts { align-items: center; gap: 4px; }
 .rec .acts .btn.small { margin-top: 0; margin-right: auto; }
 .ib.up.on { color: var(--kelp); }
+.st-cost { margin-top: 10px; }
+.st-cost summary { cursor: pointer; font-size: 14px; color: var(--ink-2, inherit); padding: 4px 0; }
+.st-cost .st-tasks { margin-top: 4px; }
+.st-cost small b { font-weight: 600; color: var(--ink); }

@@ -913,7 +913,8 @@ def prepare(name):
         prompt = rules.rstrip("\n") + "\n" + EXTRA.get(name, "") + "\n" + prompt
         if run:
             spent, allowed = budget_now()
-            need = spent + cap + (allowed * RESERVE if name in LOW_PRIORITY and not notes else 0)
+            manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"  # started by hand: skip the reserve (13 Dec), keep the cap
+            need = spent + cap + (allowed * RESERVE if name in LOW_PRIORITY and not notes and not manual else 0)
             if need > allowed:
                 say("budget: $%.2f of $%.2f used this month, $%.2f allowed so far: skipping this run" % (spent, budget(), allowed))
                 set_status(name, "skipped: budget")
@@ -1089,6 +1090,7 @@ def set_status(name, result, cost=None, added=None):
         quality(d, name, result == "ok", added)
     d["month"] = month()
     d["spent"] = round(float(ledger().get(month(), 0)), 3)
+    d["by_task"] = (ledger().get("by_task") or {}).get(month()) or {}
     d["budget"] = budget()
     d["mode"] = "subscription" if os.environ.get("SUBSCRIPTION") == "true" else "api"
     d["updated"] = now
@@ -1141,11 +1143,19 @@ def budget_now():
     return spent, min(b, b * (d.day + 1) / days)
 
 
-def record(cost):
-    """Add a billed run's cost to the ledger and commit it (even when the run failed: the money is spent)."""
+def record(cost, task=None):
+    """Add a billed run's cost to the ledger and commit it (even when the run failed: the money is spent).
+    `by_task` {month: {task: [runs, cost]}} feeds the per-search breakdown in Settings (amounts only)."""
     led = ledger()
     led[month()] = round(float(led.get(month(), 0)) + cost, 4)
+    bt = led.pop("by_task", None) or {}
+    if task:
+        m = bt.setdefault(month(), {})
+        r = m.get(task) or [0, 0]
+        m[task] = [int(r[0]) + 1, round(float(r[1]) + cost, 4)]
     led = {k: led[k] for k in sorted(led)[-12:]}
+    if bt:
+        led["by_task"] = {k: bt[k] for k in sorted(bt)[-3:]}
     json.dump(led, open(SPEND, "w"), indent=1)
     open(SPEND, "a").write("\n")
 
@@ -1246,7 +1256,7 @@ def finish(name):
                     cost = float(json.load(open(os.path.join(TMP, "out.json"))).get("total_cost_usd"))
                 except Exception:
                     cost = float(os.environ.get("CAP") or 0.1)  # unknown: count the whole cap
-                record(cost)
+                record(cost, name)
         cost_now = None
         if ran:
             try:
@@ -1626,7 +1636,7 @@ def apply():
         os.remove(os.path.join(PLAIN, "tasks.json"))
         vault("lock")
         if spend:
-            record(spend)
+            record(spend, "app")  # Claude calls made from the phone (Ask, brainstorm)
         files = ["radar/data/%s.enc.json" % n for n in DATA] + (["radar/spend.json"] if os.path.exists(SPEND) else []) + \
             (["radar/data/backup.enc.json"] if os.path.exists(os.path.join(ROOT, "radar", "data", "backup.enc.json")) else [])
         subprocess.run(["git", "add", "--"] + files, cwd=ROOT, check=True)
