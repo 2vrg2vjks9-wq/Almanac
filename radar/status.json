@@ -7,8 +7,8 @@
  "budget": 5.0,
  "by_task": {
   "concerts": [
-   2,
-   0.0692
+   3,
+   0.2168
   ]
  },
  "links": {
@@ -70,6 +70,11 @@
    },
    {
     "added": 0,
+    "at": "2026-12-13",
+    "ok": true
+   },
+   {
+    "added": 4,
     "at": "2026-12-13",
     "ok": true
    }
@@ -142,7 +147,7 @@
    }
   ]
  },
- "spent": 1.708,
+ "spent": 1.856,
  "tasks": {
   "bucket": {
    "added": 0,
@@ -151,9 +156,9 @@
    "result": "failed"
   },
   "concerts": {
-   "added": 0,
-   "at": "2026-12-13T18:34:46Z",
-   "cost": 0.047,
+   "added": 4,
+   "at": "2026-12-13T18:37:55Z",
+   "cost": 0.148,
    "result": "ok"
   },
   "courses": {
@@ -198,5 +203,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-13T18:34:46Z"
+ "updated": "2026-12-13T18:37:55Z"
 }
