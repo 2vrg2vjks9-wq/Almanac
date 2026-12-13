@@ -488,3 +488,9 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   as "Not split", so the rows always add up to the month total (`radar/tools/test_cost.py`, test_app checks it).
 - A manual dispatch can be dropped from the queue (concurrency group `radar-data` keeps one pending run) when a
   "Radar note" run arrives at the same moment: check `gh run list -e workflow_dispatch` and start it again.
+- Diagnosis (13 Dec): every run logs `run tools:` (tool names and counts, failures, which Radar data files were
+  edited; never queries or URLs) and concerts runs log `music:` counts. Writes usually go through Bash (python on
+  .plain), so "wrote nothing" alone isn't proof; "stamped as updated: 0 file(s)" is.
+- Follow-up (13 Dec): `task.py followup <task>` runs inside the Claude step; when `missing()` reports an unmet minimum
+  (now: concerts needs 5 music suggestions found today) and money is left under the cap, it resumes the session once.
+  Music rules come first in the concerts prompt. Test: `radar/tools/test_followup.py`.

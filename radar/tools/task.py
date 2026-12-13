@@ -341,7 +341,8 @@ HANDPAN_RULES = ("- Handpan and hang: also look for live handpan/hang music: con
                  "  Name a new handpan show in your final message only when it's within about 80 km of where the owner is\n"
                  "  (Den Haag, or the focus place) and its tickets or places are limited, with its [id].\n")
 # You › Sounds like your artists (the owner's wish of 12 Dec): suggestions built on the followed artists.
-MUSIC_RULES = ("- Music suggestions: keep interests.suggestions.music = {at, items: [...]}. Each run add 5 new artists the owner\n"
+MUSIC_RULES = ("- Music suggestions (do these FIRST, before concerts and handpan, and save each artist to interests.json as soon\n"
+               "  as you've checked its page): keep interests.suggestions.music = {at, items: [...]}. Each run add 5 new artists the owner\n"
                "  doesn't follow yet (not in interests.artists or concertAlerts.artists) who fit the artists they follow;\n"
                "  1 or 2 of the 5 are handpan, hang or sound-bath players (handpan: true). Learn from\n"
                "  interests.musicFeedback (v 2 = followed, 1 = more like this, -1 = not for me: never suggest those again or\n"
@@ -351,7 +352,7 @@ MUSIC_RULES = ("- Music suggestions: keep interests.suggestions.music = {at, ite
                "  the Netherlands, Belgium or Germany in the next 4 months, only ones you found), found = today.\n"
                "  Refresh shows of items you keep; drop items older than 8 weeks without a like, keep at most 25.\n"
                "  Don't name suggestions in your final message unless one plays within 80 km soon.\n")
-EXTRA["concerts"] = CONCERT_RULES + HANDPAN_RULES + MUSIC_RULES
+EXTRA["concerts"] = MUSIC_RULES + CONCERT_RULES + HANDPAN_RULES
 EXTRA["inbox"] += ("- A city note (radar-location): also look for handpan/hang concerts, sound baths and gatherings there during the\n"
                    "  stay (theme \"handpan\", rules as in the concerts task).\n")
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
@@ -1701,9 +1702,64 @@ def apply():
         shutil.rmtree(PLAIN, ignore_errors=True)
 
 
+# --- One follow-up (13 Dec): Haiku sometimes ends a run "successfully" with money left and the task's minimum unmet
+# (the music run searched, read, and saved nothing twice). Then the same session is resumed once with a short,
+# concrete reminder, within what's left of the run's cap. Counts only; runs on the plain files before they're sealed.
+def missing(name):
+    """A reminder for what the run still owes, or "" when it's done."""
+    if name != "concerts":
+        return ""
+    try:
+        it = json.load(open(os.path.join(PLAIN, "interests.json")))
+    except Exception:
+        return ""
+    today = datetime.date.today().isoformat()
+    items = ((it.get("suggestions") or {}).get("music") or {}).get("items") or []
+    new = sum(1 for x in items if isinstance(x, dict) and str(x.get("found", ""))[:10] == today)
+    if new >= 5:
+        return ""
+    return ("You stopped before the music suggestions were done: %d of 5 new artists are saved in "
+            "interests.suggestions.music with found = %s. Add the other %d now, following the music suggestion rules "
+            "(check each artist's page, then save it to radar/.plain/interests.json right away, valid JSON). "
+            "Then finish with the same kind of final message as before." % (new, today, 5 - new))
+
+
+def followup(name):
+    out_f = os.path.join(TMP, "out.json")
+    try:
+        first = json.load(open(out_f))
+    except Exception:
+        return
+    sid, cost = first.get("session_id"), float(first.get("total_cost_usd") or 0)
+    msg = missing(name)
+    cap = float(os.environ.get("CAP") or 0)
+    left = round(cap - cost, 3) if cap else None
+    if not sid or not msg or first.get("is_error") or first.get("subtype") != "success" or (left is not None and left < 0.01):
+        return
+    say("follow-up: the run's minimum isn't met; resuming once" + (" within $%.2f" % left if left is not None else ""))
+    cmd = ["claude", "-p", "--resume", sid, "--model", os.environ.get("MODEL") or CHEAP, "--output-format", "json",
+           "--dangerously-skip-permissions"]
+    if left is not None:
+        cmd += ["--max-budget-usd", "%.2f" % left]
+    if os.environ.get("NOSEARCH") == "true":
+        cmd += ["--disallowedTools", "WebSearch"]
+    r = subprocess.run(cmd, input=msg, capture_output=True, text=True, cwd=ROOT)
+    try:
+        second = json.loads(r.stdout)
+    except Exception:
+        say("follow-up: no output (exit %d)" % r.returncode)
+        return
+    second["total_cost_usd"] = round(cost + float(second.get("total_cost_usd") or 0), 4)
+    second["num_turns"] = int(first.get("num_turns") or 0) + int(second.get("num_turns") or 0)
+    json.dump(second, open(out_f, "w"))
+    say("follow-up: done; still missing: %s" % ("nothing" if not missing(name) else "yes"))
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "followup":  # inside the Claude step: plain files are already open
+        followup(sys.argv[2]); sys.exit(0)
     if not (len(sys.argv) == 3 and sys.argv[1] in ("prepare", "finish")) and sys.argv[1:] not in (["apply"], ["links"]):
-        print(__doc__); sys.exit(2)
+        print(__doc__); sys.exit(2)  # (followup is handled above)
     if not (os.environ.get("PK") or os.environ.get("RADAR_KEY")):
         say("no passphrase: add the PK secret"); sys.exit(1)
     if sys.argv[1] == "apply":

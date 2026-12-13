@@ -136,6 +136,7 @@ jobs:
           MODEL: ${{ steps.prep.outputs.model }}
           CAP: ${{ steps.prep.outputs.cap }}
           NOSEARCH: ${{ steps.prep.outputs.nosearch }}
+          TASK: ${{ steps.pick.outputs.task }}
         run: |
           [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
@@ -155,6 +156,7 @@ jobs:
           claude -p --model "$MODEL" --output-format json --dangerously-skip-permissions "${extra[@]}" \
             < "$RUNNER_TEMP/prompt.txt" > "$RUNNER_TEMP/out.json" 2> "$RUNNER_TEMP/claude.err"
           echo "radar-task: Claude finished (exit $?)"
+          python3 radar/tools/task.py followup "$TASK" || true
       - name: Save, close notes, notify
         if: always() && steps.prep.outputs.run == 'true'
         env:
