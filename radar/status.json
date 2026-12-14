@@ -1,11 +1,16 @@
 {
  "alerted": {
+  "bucket": "2026-12-14",
   "concerts": "2026-12-12",
   "key": "2026-12-12",
   "watch": "2026-12-13"
  },
  "budget": 5.0,
  "by_task": {
+  "bucket": [
+   1,
+   0.0109
+  ],
   "concerts": [
    3,
    0.2168
@@ -58,6 +63,11 @@
     "added": 0,
     "at": "2026-12-12",
     "ok": false
+   },
+   {
+    "added": 0,
+    "at": "2026-12-14",
+    "ok": true
    }
   ],
   "concerts": [
@@ -165,13 +175,13 @@
    }
   ]
  },
- "spent": 1.978,
+ "spent": 1.989,
  "tasks": {
   "bucket": {
    "added": 0,
-   "at": "2026-12-12T02:36:50Z",
-   "cost": 0.0,
-   "result": "failed"
+   "at": "2026-12-14T01:07:06Z",
+   "cost": 0.011,
+   "result": "ok"
   },
   "concerts": {
    "added": 4,
@@ -221,5 +231,5 @@
    "result": "failed"
   }
  },
- "updated": "2026-12-13T21:51:12Z"
+ "updated": "2026-12-14T01:07:06Z"
 }
