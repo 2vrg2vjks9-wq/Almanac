@@ -499,4 +499,7 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   energy welcome bonuses). Fixes in the watch prompt: bonuses always gets a slot when due (weekly), at least half the
   searches, starting points (providers' actievoorwaarden pages and PDFs, energy bonus overviews), and when a provider
   page only says "Javascript is required" the amount comes from the terms PDF, the search result or a dated comparison
-  page, marked "Unverified: from <site>"; aim for at least 3 current offers. LOW watch (0.10, 5).
+  page, marked "Unverified: from <site>"; aim for at least 3 current offers. LOW watch (0.10, 5). The run on 14 Dec still
+  stopped after 1 search and 3 pages with 0 files changed, so `missing()` now covers watch too (`watch_missing`): when
+  bonuses is due (checked ≥ 7 days ago) or a Check now note names a monitor, and that monitor's `checked` isn't today,
+  the session is resumed once (same `FOLLOWUP_MIN`). Test: test_followup.py.

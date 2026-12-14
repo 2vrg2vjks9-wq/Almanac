@@ -1727,18 +1727,45 @@ FOLLOWUP_MIN = 0.04  # the owner's choice (14 Dec): resuming re-reads the whole 
 
 def missing(name):
     """A reminder for what the run still owes, or "" when it's done."""
-    if name != "concerts":
+    if name not in ("concerts", "watch"):
         return ""
     try:
         it = json.load(open(os.path.join(PLAIN, "interests.json")))
     except Exception:
         return ""
     today = datetime.date.today().isoformat()
+    if name == "watch":  # 14 Dec: the bonus scan stopped before saving, weeks in a row
+        return watch_missing(it, today)
     if str(((it.get("suggestions") or {}).get("music") or {}).get("at", ""))[:10] == today:
         return ""
     return ("You stopped before the gig scan was saved: interests.suggestions.music.at isn't today (%s). Do the "
             "\"Gigs for you\" step now (only good fits; none is fine), save it to radar/.plain/interests.json with "
             "at = today (valid JSON), then finish with the same kind of final message as before." % today)
+
+
+def watch_missing(it, today):
+    W = it.get("watching") if isinstance(it.get("watching"), dict) else {}
+    want = None
+    try:  # "Check now" asked for one monitor
+        for n in json.load(open(os.path.join(PLAIN, "notes.json"))) or []:
+            m = re.search(r'"check"\s*:\s*"(\w+)"', json.dumps(n).replace('\\"', '"'))
+            if m:
+                want = m.group(1)
+    except Exception:
+        pass
+    if not want:
+        last = str((W.get("bonuses") or {}).get("checked") or "")[:10]
+        try:
+            due = not last or (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(last)).days >= 7
+        except ValueError:
+            due = True
+        want = "bonuses" if due else None
+    if not want or str((W.get(want) or {}).get("checked") or "")[:10] == today:
+        return ""
+    return ("You stopped before the %s monitor was saved: interests.watching.%s.checked isn't today (%s). Check it now "
+            "as the watch instructions say (current offers or changes, each with the page you opened), save it to "
+            "radar/.plain/interests.json with checked = today (valid JSON), then finish with the same kind of final "
+            "message as before." % (want, want, today))
 
 
 def followup(name):

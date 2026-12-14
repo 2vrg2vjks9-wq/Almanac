@@ -31,3 +31,15 @@ json.dump({"suggestions": {"music": {"at": "2026-12-06"}}}, open(task.PLAIN + "/
 json.dump({"subtype": "success", "is_error": False, "total_cost_usd": 0.07, "num_turns": 9, "session_id": "S2"}, open(task.TMP + "/out.json", "w"))
 task.followup("concerts"); assert open(fk + "/args.txt").read() == "", "no follow-up with $0.02 left"
 print("follow-up threshold ok")
+# Watching (14 Dec): the bonus scan, when due, must be saved, else one follow-up
+old = (datetime.date.today() - datetime.timedelta(days=9)).isoformat()
+json.dump({"watching": {"bonuses": {"checked": old}, "policy": {"checked": d}}}, open(task.PLAIN + "/interests.json", "w"))
+open(task.PLAIN + "/notes.json", "w").write("[]")
+assert "bonuses monitor" in task.missing("watch")
+json.dump({"watching": {"bonuses": {"checked": d}}}, open(task.PLAIN + "/interests.json", "w"))
+assert task.missing("watch") == ""
+json.dump({"watching": {"bonuses": {"checked": (datetime.date.today() - datetime.timedelta(days=2)).isoformat()}}}, open(task.PLAIN + "/interests.json", "w"))
+assert task.missing("watch") == "", "bonuses not due: nothing owed"
+json.dump([{"title": "x", "body": '{"check": "houses"}'}], open(task.PLAIN + "/notes.json", "w"))
+assert "houses monitor" in task.missing("watch"), "Check now: that monitor is owed"
+print("watch follow-up ok")
