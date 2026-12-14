@@ -495,3 +495,8 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
 - Follow-up (13 Dec): `task.py followup <task>` runs inside the Claude step; when `missing()` reports an unmet minimum
   (now: concerts must save the gig scan, `at` = today) and money is left under the cap, it resumes the session once.
   Music rules come first in the concerts prompt. Test: `radar/tools/test_followup.py`.
+- **Bonuses found nothing** (14 Dec): the bonuses monitor added no items for weeks while offers existed (bank accounts,
+  energy welcome bonuses). Fixes in the watch prompt: bonuses always gets a slot when due (weekly), at least half the
+  searches, starting points (providers' actievoorwaarden pages and PDFs, energy bonus overviews), and when a provider
+  page only says "Javascript is required" the amount comes from the terms PDF, the search result or a dated comparison
+  page, marked "Unverified: from <site>"; aim for at least 3 current offers. LOW watch (0.10, 5).

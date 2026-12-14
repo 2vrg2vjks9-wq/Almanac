@@ -39,7 +39,7 @@ LOW = {  # task: (cap per run in USD, web searches allowed; 0 = WebSearch switch
     "concerts": (0.10, 6),  # gigs for you (80 km), concerts and handpan (14 Dec)
     "work": (0.15, 7),
     "bucket": (0.08, 4),
-    "watch": (0.08, 4),   # 25 Nov: one more search for the weekly bonuses scan
+    "watch": (0.10, 5),   # 14 Dec: bonuses get a fixed slot and more room when due
     "courses": (0.08, 4), # Wed and Sun: fun courses for Discover › Courses (10 Dec)
     "wing": (0.03, 0),    # quick wingfoil check, only when the free pre-check saw new ads (see wing_check)
 }
@@ -138,9 +138,17 @@ summary, url, date, important, found}], sources:[{name, url}]}; create it when m
   licensed by the Kansspelautoriteit (check the KSA licence register; never unlicensed sites), the one gambling offer
   that can come out ahead when hedged across two licensed bookmakers (added 25 Nov at the owner's request): give the
   free-bet value, minimum odds, wagering and stake-returned rules, and a rough value after hedging, and skip offers
-  whose terms make that negative. No casino deposit bonuses (wagering makes them lose on average). Check
-  the provider's own actievoorwaarden page before adding an offer (comparison and affiliate sites only to find
-  them; if only an affiliate page states the amount, say so in the summary). Each item: provider and amount in the
+  whose terms make that negative. No casino deposit bonuses (wagering makes them lose on average).
+  Where to look first (14 Dec: the monitor found nothing for weeks): providers' actievoorwaarden pages and PDFs
+  (e.g. abnamro.nl actievoorwaarden, ing.nl, rabobank.nl, knab.nl, bunq.com, the Revolut terms PDFs on
+  cdn.revolut.com, DEGIRO, Trading 212, Scalable Capital, Bux), and for energy the bonus overviews of keuze.nl
+  (energie-met-cadeau), gaslicht.com and consumentenbond.nl (energie aanbiedingen). Prefer the provider's own terms
+  page or PDF. Many bank pages only say "Javascript is required" to a page reader: then take the amount, end date and
+  conditions from the terms PDF, the search result itself or a dated comparison page, and end the summary with
+  "Unverified: from <site>". Energy welcome bonuses depend on usage and contract: give the range and the typical
+  contract (1 or 3 years fixed). Never drop a real offer only because the provider page wouldn't load.
+  When this monitor runs, list at least 3 current offers if that many exist (the best value for the effort first);
+  if you find fewer, say in `summary` what you checked. Each item: provider and amount in the
   title (e.g. "Knab: EUR 100 for a new account"), and in the summary the conditions (deposit, direct debits, holding
   period, contract length, clawback, BKR registration for credit), the end date in `date` when there is one, and
   whether it is new or changed since last week. For brokers and crypto add "check your employer's personal-dealing
@@ -150,8 +158,9 @@ summary, url, date, important, found}], sources:[{name, url}]}; create it when m
 
 0. If radar/.plain/notes.json holds a radar-check note (JSON {"check": "<monitor>"}), the owner tapped "Check now":
    check only that monitor, right away, ignoring the weekly limit and the oldest-first rule, then go to step 4.
-1. Otherwise pick the 2 monitors whose `checked` date is oldest (missing = never; houses only when settings.house is set;
-   bonuses only when last checked 7 or more days ago).
+1. Otherwise: when bonuses was last checked 7 or more days ago (or never), check bonuses plus the one other monitor
+   whose `checked` date is oldest; else the 2 oldest others (missing = never; houses only when settings.house is set).
+   Spend at least half of your web searches on bonuses when it is due.
 2. For each, open its `sources` first with WebFetch (no search needed), then use your web searches only to find new
    good pages; keep the best pages in `sources` (at most 8).
 3. Keep at most 6 current items per monitor, newest first: add what's new, drop what has passed or no longer holds,
