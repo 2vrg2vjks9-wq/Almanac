@@ -62,10 +62,14 @@ def fixtures():
                 {"id": "policy-csrd", "title": "Reporting rules simplified", "summary": "Fewer firms in scope.", "url": "https://example.org/csrd"}]}},
         "companies": [{"name": "Test Fund", "bell": True}], "artists": ["Test Artist", "Quiet Band"],
         "suggestions": {"music": {"at": DAY(0), "items": [
-            {"id": "m-lowtide", "name": "Low Tide Ensemble", "about": "Slow piano and strings from Ghent.", "url": "https://example.com/lowtide", "found": DAY(0),
-             "shows": [{"date": DAY(20), "city": "Rotterdam", "venue": "Lantaren Venster", "url": "https://example.com/show"}]},
-            {"id": "m-steel", "name": "Steel Drift", "about": "Handpan and field recordings.", "url": "https://example.com/steel", "handpan": True, "found": DAY(-1)},
-            {"id": "m-quiet", "name": "Quiet Band", "about": "Already followed: must not show.", "found": DAY(0)}]}}, "concertAlerts": {"artists": ["Quiet Band"], "notified": []},
+            {"id": "g-lowtide", "name": "Low Tide Ensemble", "about": "Slow piano and strings from Ghent.", "url": "https://example.com/lowtide", "found": DAY(0),
+             "date": DAY(20), "time": "20:30", "city": "Rotterdam", "venue": "Lantaren Venster", "price": "EUR 15", "based": ["Test Artist"]},
+            {"id": "g-steel", "name": "Steel Drift", "about": "Handpan and field recordings.", "url": "https://example.com/steel", "handpan": True, "small": True,
+             "date": DAY(6), "city": "Den Haag", "venue": "Cafe Test", "price": "free", "found": DAY(-1)},
+            {"id": "m-old", "name": "Old Artist Suggestion", "about": "No date: the old kind, must not show.", "found": DAY(-2)},
+            {"id": "g-past", "name": "Past Gig", "date": DAY(-1), "city": "Leiden", "found": DAY(-5)},
+            {"id": "g-feed", "name": "Already In Feed", "date": DAY(9), "url": "https://example.org/", "found": DAY(0)},
+            {"id": "g-quiet", "name": "Quiet Band", "about": "Already followed: must not show.", "date": DAY(4), "found": DAY(0)}]}}, "concertAlerts": {"artists": ["Quiet Band"], "notified": []},
     }
     it = lambda **k: dict({"region": "nl", "place": "", "city": "", "start": None, "end": None, "summary": "A test item.", "why": "test", "url": "https://example.org/", "found": DAY(-10)}, **k)
     feed = {"updated": DAY(0) + "T07:00:00+02:00", "note": "test", "items": [
@@ -685,9 +689,13 @@ def tabs_suite(browser, site, scheme):
 
     tab(page, "saved")
     check(page.locator("#savedList .item").count() == 1, "%s: saved item listed in Saved" % scheme)
-    # Sounds like your artists: suggestions, clearly apart from followed artists
+    # Gigs for you (14 Dec): gigs nearby by acts that sound like followed artists
     mu = page.inner_text("#music")
-    check(page.locator("#music .rec").count() == 2 and "Quiet Band" not in mu and mu.count("Suggested") == 2, "%s: music suggestions show, marked Suggested, without artists you follow" % scheme)
+    check(page.locator("#music .rec").count() == 2 and "Quiet Band" not in mu and "Old Artist" not in mu and "Past Gig" not in mu and "Already In Feed" not in mu,
+          "%s: gigs show without followed acts, old artist suggestions, past gigs or feed duplicates %r" % (scheme, mu))
+    check(mu.index("Steel Drift") < mu.index("Low Tide") and "Lantaren Venster, Rotterdam · EUR 15" in mu and "Sounds like Test Artist" in mu and "Small venue" in mu,
+          "%s: gigs sorted by date, with venue, price and which artist they sound like" % scheme)
+    check("Gigs for you" in page.inner_text("#hMusic"), "%s: section is called Gigs for you" % scheme)
     check("Lantaren Venster" in mu and "Handpan" in mu, "%s: suggestions show nearby shows and handpan players" % scheme)
     page.locator("#music").scroll_into_view_if_needed(); page.locator("#music").screenshot(path=os.path.join(OUT, "music-%s.png" % scheme))
     page.locator('#music .rec:has-text("Steel Drift") [data-a="like"]').click(); page.wait_for_timeout(200)
@@ -695,10 +703,10 @@ def tabs_suite(browser, site, scheme):
     page.locator('#music .rec:has-text("Low Tide") [data-a="follow"]').click(); page.wait_for_timeout(300)
     check(page.locator("#music .rec").count() == 1 and "Low Tide" in page.text_content("#follow"), "%s: Follow moves a suggestion to your artists" % scheme)
     page.locator('#music .rec:has-text("Steel Drift") [data-a="no"]').click(); page.wait_for_timeout(6800)
-    check(page.locator("#music .rec").count() == 0 and "suggests five artists" in page.inner_text("#music"), "%s: Not for me hides a suggestion; the empty section explains itself" % scheme)
+    check(page.locator("#music .rec").count() == 0 and "No gig that fits well" in page.inner_text("#music"), "%s: Not for me hides a gig; the empty section explains itself" % scheme)
     page.wait_for_timeout(4500)
     tn = [unseal(n["body"]) for n in m.notes if n.get("label") == "radar-track" and '"music"' in unseal(n["body"])]
-    check(tn and '"m-steel"' in tn[-1] and '"v": -1' in tn[-1].replace('"v":-1', '"v": -1') and "Low Tide Ensemble" in "".join(tn), "%s: music feedback and the follow travel sealed to Radar's tasks" % scheme)
+    check(tn and '"g-steel"' in tn[-1] and '"v": -1' in tn[-1].replace('"v":-1', '"v": -1') and "Low Tide Ensemble" in "".join(tn), "%s: music feedback and the follow travel sealed to Radar's tasks" % scheme)
     # a saved item whose page went offline stays in Saved, marked
     page.evaluate("""async () => { const st = await import('./js/store.js'); const f = await import('./js/feed.js'); st.S.saved['gone-1'] = 1; f.drawSavedItems(); }"""); page.wait_for_timeout(200)
     check("Closed gallery show" in page.inner_text("#savedList") and "Page gone" in page.inner_text("#savedList"), "%s: saved item with a gone page shows Page gone" % scheme)

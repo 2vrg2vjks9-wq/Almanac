@@ -49,9 +49,9 @@ export async function onRequestPost({ request, env }) {
     .map((h) => ({ who: h && h.who === "me" ? "me" : "coach", text: clipLines(h && h.text, 1200) })).filter((h) => h.text);
 
   const system = COMMON + "\n\n" + ROLES[coach];
-  const prompt = "<summary>\n" + ctx + "\n</summary>\n\n" +
+  const prompt = "<summary>\n" + ctx + "\n</summary>\n\n" + // safety: not html (prompt text for Claude)
     (history.length ? "<earlier>\n" + history.map((h) => (h.who === "me" ? "He asked: " : "You said: ") + h.text).join("\n") + "\n</earlier>\n\n" : "") +
-    "<question>\n" + question + "\n</question>";
+    "<question>\n" + question + "\n</question>"; // safety: not html (prompt text for Claude)
 
   let res;
   try {

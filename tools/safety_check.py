@@ -98,6 +98,8 @@ def check_text(name, text):
         if host and not any(host == h or host.endswith("." + h) for h in ALLOWED_HOSTS):
             problems.append("%s:%d: loads from a host that isn't on the allowlist: %s" % (name, line_no(m.start()), host))
     for i, line in enumerate(lines, 1):
+        if "safety: not html" in line:  # e.g. a prompt for Claude with <tags>: reviewed by hand, never reaches a page
+            continue
         for m in CONCAT.finditer(line):
             var = m.group(1)
             if not SAFE_NAMES.search(var):

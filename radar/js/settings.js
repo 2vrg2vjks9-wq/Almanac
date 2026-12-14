@@ -22,7 +22,7 @@ const NOTIFY = [
 const TASKS = [
   ["work", "Work search", "Tuesdays and Fridays, about $0.10 a run."],
   ["finds", "Second-hand finds", "Every morning, about $0.05 a run, plus an hourly wingfoil check that only calls Claude for new ads (about $0.03, at most 6 a day)."],
-  ["concerts", "Concert check", "Sundays: concerts, handpan and 5 music suggestions, up to $0.09 a run."],
+  ["concerts", "Concert check", "Sundays: gigs for you (within ~80 km), concerts and handpan, up to $0.10 a run."],
   ["bucket", "Bucket-list check", "4 times a week, 3 wishes a run, about $0.08 a run."],
   ["watch", "Watching", "4 times a week, 2 monitors a run, about $0.06 a run."],
   ["courses", "Courses", "Wednesdays and Sundays, fun courses for Discover › Courses, about $0.06 a run."],

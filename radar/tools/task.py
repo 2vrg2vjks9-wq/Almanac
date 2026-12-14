@@ -36,7 +36,7 @@ LOW = {  # task: (cap per run in USD, web searches allowed; 0 = WebSearch switch
     "daily": (0.20, 9),   # raised 19 Nov: runs stopped early and added too little; the monthly guard still caps the total
     "inbox": (0.08, 4),
     "finds": (0.09, 0),
-    "concerts": (0.09, 6),  # concerts, handpan and 5 music suggestions (12 Dec)
+    "concerts": (0.10, 6),  # gigs for you (80 km), concerts and handpan (14 Dec)
     "work": (0.15, 7),
     "bucket": (0.08, 4),
     "watch": (0.08, 4),   # 25 Nov: one more search for the weekly bonuses scan
@@ -340,19 +340,27 @@ HANDPAN_RULES = ("- Handpan and hang: also look for live handpan/hang music: con
                  "  interests.handpan.sources [{name, url}] (at most 20) and open those first. Aim for 2 to 4 live items.\n"
                  "  Name a new handpan show in your final message only when it's within about 80 km of where the owner is\n"
                  "  (Den Haag, or the focus place) and its tickets or places are limited, with its [id].\n")
-# You › Sounds like your artists (the owner's wish of 12 Dec): suggestions built on the followed artists.
-MUSIC_RULES = ("- Music suggestions (do these FIRST, before concerts and handpan, and save each artist to interests.json as soon\n"
-               "  as you've checked its page): keep interests.suggestions.music = {at, items: [...]}. Each run add 5 new artists the owner\n"
-               "  doesn't follow yet (not in interests.artists or concertAlerts.artists) who fit the artists they follow;\n"
-               "  1 or 2 of the 5 are handpan, hang or sound-bath players (handpan: true). Learn from\n"
-               "  interests.musicFeedback (v 2 = followed, 1 = more like this, -1 = not for me: never suggest those again or\n"
-               "  close look-alikes). Each item: id (\"m-\" + short slug, never reused), name, about (one line: their sound and\n"
-               "  where they're from), url (their own site, Bandcamp or a streaming artist page you opened), handpan?,\n"
-               "  based (names of followed artists it builds on), shows ([{date, city, venue, url}], up to 3 upcoming in\n"
-               "  the Netherlands, Belgium or Germany in the next 4 months, only ones you found), found = today.\n"
-               "  Refresh shows of items you keep; drop items older than 8 weeks without a like, keep at most 25.\n"
-               "  Don't name suggestions in your final message unless one plays within 80 km soon.\n")
-EXTRA["concerts"] = MUSIC_RULES + CONCERT_RULES + HANDPAN_RULES
+# You › Gigs for you (the owner's wish of 14 Dec, replacing the artist suggestions of 12 Dec): gigs nearby by acts
+# that sound like the followed artists. Only good fits, no fixed number. Kept in interests.suggestions.music.
+GIG_RULES = ("- Gigs for you (do this FIRST, before concerts and handpan): keep interests.suggestions.music = {at, items: [...]}\n"
+             "  and set `at` = today every run, also when you found nothing good. Look for gigs in the next 8 weeks within\n"
+             "  about 80 km of Den Haag (Den Haag, Delft, Leiden, Haarlem, Rotterdam, Amsterdam, Utrecht), by acts the owner\n"
+             "  doesn't follow (not in interests.artists or concertAlerts.artists: those are the concert check's job) whose\n"
+             "  sound clearly matches one or more followed artists. Include small venues and cafe gigs, not only big halls,\n"
+             "  and live handpan/hang gigs and sound baths (handpan: true). Open venue agendas directly (e.g. Paard, Musicon,\n"
+             "  De Nieuwe Regentes, Korzo, Amare, Gebr. de Nobel, Patronaat, Rotown, BIRD, Lantaren Venster, Worm, Bimhuis,\n"
+             "  Paradiso, Melkweg, Tolhuistuin, Bitterzoet, TivoliVredenburg, EKKO, ACU) and keep the agenda pages that work\n"
+             "  in interests.gigSources [{name, url}] (at most 30); open those first next time.\n"
+             "  ONLY THE GOOD ONES: add a gig only when you checked the act (its own page, Bandcamp, a streaming page or the\n"
+             "  venue's description) and it clearly fits; adding none is fine, never pad. Learn from interests.musicFeedback\n"
+             "  (v 2 = followed, 1 = more like this, -1 = not for me: never suggest those acts or close look-alikes again).\n"
+             "  Each item: id (\"g-\" + short slug of act and date, never reused), name (the act), about (one line: their\n"
+             "  sound and where they're from), date (YYYY-MM-DD), time? (\"20:30\"), venue, city, url (the event or ticket\n"
+             "  page, opened), price? (short, e.g. \"EUR 15\" or \"free\"), small? (true for small venues and cafe gigs),\n"
+             "  handpan?, based (followed artists it sounds like), found = today. Skip a gig whose url is already a feed item.\n"
+             "  Remove past gigs and items without a date (the old artist suggestions); keep at most 25.\n"
+             "  Name a gig in your final message only when it's within 3 days or nearly sold out, with its [id].\n")
+EXTRA["concerts"] = GIG_RULES + CONCERT_RULES + HANDPAN_RULES
 EXTRA["inbox"] += ("- A city note (radar-location): also look for handpan/hang concerts, sound baths and gatherings there during the\n"
                    "  stay (theme \"handpan\", rules as in the concerts task).\n")
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
@@ -1008,7 +1016,7 @@ def item_ids():
         except Exception:
             continue
         ids |= {n + ":" + str(x["id"]) for x in d.get(key) or [] if isinstance(x, dict) and x.get("id") is not None}
-    try:  # music suggestions live in interests (You › Sounds like your artists)
+    try:  # music suggestions live in interests (You › Gigs for you)
         sg = (json.load(open(os.path.join(PLAIN, "interests.json"))).get("suggestions") or {}).get("music") or {}
         ids |= {"music:" + str(x["id"]) for x in sg.get("items") or [] if isinstance(x, dict) and x.get("id")}
     except Exception:
@@ -1643,7 +1651,7 @@ def apply():
                     apply_companies(it, j["companies"])
                 if isinstance(j.get("adFeedback"), list):
                     apply_ad_feedback(it, j["adFeedback"])
-                if isinstance(j.get("music"), list):  # You › Sounds like your artists: follow 2, like 1, not for me -1
+                if isinstance(j.get("music"), list):  # You › Gigs for you: follow 2, like 1, not for me -1
                     fb = it.get("musicFeedback") if isinstance(it.get("musicFeedback"), list) else []
                     for x in j["music"][:60]:
                         if isinstance(x, dict) and x.get("id") and x.get("v") in (-1, 0, 1, 2):
@@ -1705,6 +1713,9 @@ def apply():
 # --- One follow-up (13 Dec): Haiku sometimes ends a run "successfully" with money left and the task's minimum unmet
 # (the music run searched, read, and saved nothing twice). Then the same session is resumed once with a short,
 # concrete reminder, within what's left of the run's cap. Counts only; runs on the plain files before they're sealed.
+FOLLOWUP_MIN = 0.04  # the owner's choice (14 Dec): resuming re-reads the whole session, so it needs real room
+
+
 def missing(name):
     """A reminder for what the run still owes, or "" when it's done."""
     if name != "concerts":
@@ -1714,14 +1725,11 @@ def missing(name):
     except Exception:
         return ""
     today = datetime.date.today().isoformat()
-    items = ((it.get("suggestions") or {}).get("music") or {}).get("items") or []
-    new = sum(1 for x in items if isinstance(x, dict) and str(x.get("found", ""))[:10] == today)
-    if new >= 5:
+    if str(((it.get("suggestions") or {}).get("music") or {}).get("at", ""))[:10] == today:
         return ""
-    return ("You stopped before the music suggestions were done: %d of 5 new artists are saved in "
-            "interests.suggestions.music with found = %s. Add the other %d now, following the music suggestion rules "
-            "(check each artist's page, then save it to radar/.plain/interests.json right away, valid JSON). "
-            "Then finish with the same kind of final message as before." % (new, today, 5 - new))
+    return ("You stopped before the gig scan was saved: interests.suggestions.music.at isn't today (%s). Do the "
+            "\"Gigs for you\" step now (only good fits; none is fine), save it to radar/.plain/interests.json with "
+            "at = today (valid JSON), then finish with the same kind of final message as before." % today)
 
 
 def followup(name):
@@ -1734,7 +1742,7 @@ def followup(name):
     msg = missing(name)
     cap = float(os.environ.get("CAP") or 0)
     left = round(cap - cost, 3) if cap else None
-    if not sid or not msg or first.get("is_error") or first.get("subtype") != "success" or (left is not None and left < 0.01):
+    if not sid or not msg or first.get("is_error") or first.get("subtype") != "success" or (left is not None and left < FOLLOWUP_MIN):
         return
     say("follow-up: the run's minimum isn't met; resuming once" + (" within $%.2f" % left if left is not None else ""))
     cmd = ["claude", "-p", "--resume", sid, "--model", os.environ.get("MODEL") or CHEAP, "--output-format", "json",

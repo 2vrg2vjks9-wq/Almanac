@@ -472,14 +472,15 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   sheets and while an Undo notice shows, and goes once everything is seen. Tab numbers, You's dots, Today's line and
   the pill all count the same way (`unseenIn`/`newRowsIn` with `reachable`): one per thing, never rows in the hidden
   Tune boxes or under a hidden block (a hidden Discover pane still counts).
-- **Sounds like your artists** (You, `js/music.js`, the owner's wish of 12 Dec): suggestions built on the followed artists,
-  kept apart from them (own section under Bucket list, "Suggested" amber tag on every row, never an artist already
-  followed). `interests.suggestions.music` {at, items: [{id "m-…", name, about, url, handpan?, based, shows: [{date,
-  city, venue, url}], found}]}, filled by `MUSIC_RULES` in the concerts task: 5 new a week, 1–2 handpan or sound-bath
-  players, nearby shows (NL/BE/DE, 4 months), at most 25 kept. Follow (adds to your artists via `followName`, starts a
-  concert check), thumbs up ("more like this") and Not for me (hidden, Undo) are kept in `radar-music` and travel in
-  radar-track as `music` [{id, name, v: 2 | 1 | 0 | -1}] → `interests.musicFeedback` (last 120). Rows are fresh-tracked
-  as `m:<id>` (kind music) and count toward the You number; jump button "Music".
+- **Gigs for you** (You, `js/music.js`; 14 Dec, replacing the 12 Dec artist suggestions): gigs in the next 8 weeks
+  within ~80 km of Den Haag (to Amsterdam and Utrecht) by acts that sound like the followed artists, small venues,
+  cafe gigs and handpan/sound baths included. ONLY THE GOOD ONES (owner's words): no fixed number, none is fine.
+  `interests.suggestions.music` {at (set every run), items: [{id "g-…", name, about, date, time?, venue, city, url,
+  price?, small?, handpan?, based, found}]} from `GIG_RULES` (first in the concerts task, cap 0.10); agenda pages in
+  `interests.gigSources`. The page hides undated items (old artist suggestions), past gigs, followed acts and gigs whose
+  url is already a feed item; sorted by date. Follow act / thumbs up / Not for me as before: `radar-music`, radar-track
+  `music` → `interests.musicFeedback`. Fresh-tracked as `m:<id>` (label "gig for you"). Follow-up fires only when the
+  scan wasn't saved (`at` ≠ today) and ≥ $0.04 is left (`FOLLOWUP_MIN`).
 
 ## Spending (13 Dec)
 - Runs started by hand (`workflow_dispatch`) skip the 25% low-priority reserve but still stop at the paced monthly cap.
@@ -492,5 +493,5 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   edited; never queries or URLs) and concerts runs log `music:` counts. Writes usually go through Bash (python on
   .plain), so "wrote nothing" alone isn't proof; "stamped as updated: 0 file(s)" is.
 - Follow-up (13 Dec): `task.py followup <task>` runs inside the Claude step; when `missing()` reports an unmet minimum
-  (now: concerts needs 5 music suggestions found today) and money is left under the cap, it resumes the session once.
+  (now: concerts must save the gig scan, `at` = today) and money is left under the cap, it resumes the session once.
   Music rules come first in the concerts prompt. Test: `radar/tools/test_followup.py`.
