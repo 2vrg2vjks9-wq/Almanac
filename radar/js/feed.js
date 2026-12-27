@@ -2,12 +2,12 @@
 import { paint as paintFresh, wasSeen } from "./fresh.js";
 import { $, html, put, d, today, shortDate, safeUrl, km, kmText, ago, isoDay } from "./util.js";
 import { S, save } from "./store.js";
-import { D, emit, visible, past, isWork, isGo, focusRegion, REGION_NAME, Q, refreshUntil, nearTrip } from "./data.js";
+import { D, emit, visible, past, isWork, isGo, isRoots, focusRegion, REGION_NAME, Q, refreshUntil, nearTrip } from "./data.js";
 import { swipeRow, say, currentTab } from "./ui.js";
 import { track, note } from "./notes.js";
 
 // Read & listen: what you read, watch or listen to. Things to go to (concerts, exhibitions, food) are in Go.
-export const KINDS = [["all", "Everything"], ["concert", "Music"], ["story", "Books & film"], ["meditation", "Meditation"]];
+export const KINDS = [["all", "Everything"], ["concert", "Music"], ["story", "Books & film"]];
 export const WORK_KINDS = [["all", "Everything"], ["mine", "Tracking"], ["event", "Events"], ["call", "Calls & grants"], ["job", "Jobs"], ["freelance", "Freelance"], ["startups", "Startups"], ["insight", "Reading"]];
 // Startup-ecosystem work (mentoring, programme roles, juries, investor-readiness coaching at accelerators, climate
 // funds, public funders and corporate innovation): the work task marks it `eco: true` with `eco_role`.
@@ -33,6 +33,11 @@ export function deadline(it) {
   return s === "call" || s === "grant" || s === "freelance" || s === "job" ? d(it.end) : null;
 }
 const KLABEL = { concert: "Music", release: "Music", news: "Music", exhibition: "Art", restaurant: "Food", story: "Books & film", meditation: "Meditation", work: "Work", freelance: "Freelance", bucket: "Bucket list" };
+// Roots finds: a stay, something to join, or something to read, watch or listen to (`format` says which)
+const ROOTS_LABEL = { stay: "Stay", event: "Event", read: "Reading" };
+const ROOTS_FORMAT = { book: "Book", podcast: "Podcast", film: "Film", article: "Article" };
+const ROOTS_THEME = { community: "Community", land: "Land and food", inner: "Inner work" };
+const rootsLabel = (it) => ROOTS_FORMAT[String(it.format || "").toLowerCase()] || ROOTS_LABEL[it.sub] || "Roots";
 const MUSIC = ["concert", "release", "news"];
 export const state = { kind: "all", region: "all", work: "all", wplace: "all", showHidden: false, all: false, q: "", company: "" };
 // a work lead is at a company when its org (or the work task's `company` tag) names it
@@ -49,9 +54,9 @@ const RNAME = { nl: "Netherlands", be: "Belgium", de: "Germany", fr: "France", u
 const regionName = (r) => REGION_NAME[r] || RNAME[r] || String(r).toUpperCase();
 export function regions() {
   const list = [["all", "Anywhere"]];
-  if (S.here && D.feed && D.feed.items.some((it) => it.lat != null && visible(it))) list.push(["here", "Near me"]);
+  if (S.here && D.feed && D.feed.items.some((it) => it.lat != null && visible(it) && !isRoots(it))) list.push(["here", "Near me"]);
   const n = {};
-  (D.feed ? D.feed.items : []).filter((it) => visible(it) && !isWork(it) && it.region && it.region !== "all").forEach((it) => { n[it.region] = (n[it.region] || 0) + 1; });
+  (D.feed ? D.feed.items : []).filter((it) => visible(it) && !isWork(it) && !isRoots(it) && it.region && it.region !== "all").forEach((it) => { n[it.region] = (n[it.region] || 0) + 1; });
   if (n.nl) list.push(["nl", "Netherlands"]);
   Object.keys(n).filter((r) => r !== "nl").sort((a, b) => n[b] - n[a]).forEach((r) => list.push([r, regionName(r)]));
   return list;
@@ -76,6 +81,7 @@ function when(it) {
   if (s && e && +s !== +e) return shortDate(s) + " to " + shortDate(e);
   if (s) return shortDate(s);
   if (e) return "Until " + shortDate(e);
+  if ((it.kind === "roots" || it.kind === "course") && it.when) return String(it.when).slice(0, 40); // "Every Wednesday evening"
   return "";
 }
 export function score(it) {
@@ -114,7 +120,7 @@ const I = {
 };
 export function metaLine(it) {
   const st = status(it), w = when(it);
-  const label = isWork(it) ? WORK_LABEL[workSub(it)] : KLABEL[it.kind] || it.kind;
+  const label = isWork(it) ? WORK_LABEL[workSub(it)] : it.kind === "roots" ? rootsLabel(it) : it.kind === "course" ? "Course" : KLABEL[it.kind] || it.kind;
   return html`<span class="dot k-${isWork(it) ? "w-" + workSub(it) : it.kind}" aria-hidden="true"></span><span>${label}</span>${isWork(it) && it.org ? html`<span>${it.org}</span>` : ""}${w ? html`<span>${w}</span>` : ""}${st ? html`<span class="state ${st[0]}">${st[1]}</span>` : ""}`;
 }
 export function dueHTML(it) {
@@ -134,8 +140,9 @@ export const flagsHTML = (it) => {
   const jpeu = isWork(it) && it.jpeu ? html`<span class="flag eco">Japan–Europe</span>` : "";
   const goneF = it.gone ? html`<span class="flag">Page gone</span>` : "";
   const course = it.kind === "course" ? html`<span class="flag eco">${COURSE_LEN[it.length] || "Course"}</span>` : "";
+  const roots = it.kind === "roots" && ROOTS_THEME[it.cat] ? html`<span class="flag eco">${ROOTS_THEME[it.cat]}</span>` : "";
   const f = Array.isArray(it.flags) ? it.flags : [];
-  return goneF || eco || regen || jpeu || course || f.length ? html`<div class="flags">${goneF}${course}${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
+  return goneF || eco || regen || jpeu || course || roots || f.length ? html`<div class="flags">${goneF}${course}${roots}${eco}${regen}${jpeu}${f.map((x) => html`<span class="flag">${x}</span>`)}</div>` : "";
 };
 export function reactButtons(it, labels) {
   const r = S.reactions[it.id], up = !!(r && r.v > 0), down = !!(r && r.v < 0), sv = !!S.saved[it.id], hd = !!S.hidden[it.id];
@@ -143,8 +150,8 @@ export function reactButtons(it, labels) {
   return html`<button class="ib up${up ? " on" : ""}" data-a="up" type="button" aria-label="More like this" aria-pressed="${String(up)}">${I.up}${L("More")}</button><button class="ib down${down ? " on" : ""}" data-a="down" type="button" aria-label="Less like this" aria-pressed="${String(down)}">${I.down}${L("Less")}</button><button class="ib save${sv ? " on" : ""}" data-a="save" type="button" aria-label="${sv ? "Saved" : "Save"}" aria-pressed="${String(sv)}">${sv ? I.saveOn : I.save}${L(sv ? "Saved" : "Save")}</button><button class="ib hide" data-a="hide" type="button" aria-label="${hd ? "Unhide" : "Hide"}">${hd ? I.unhide : I.hide}${L(hd ? "Unhide" : "Hide")}</button>`;
 }
 // the kind of new find, for the "New" counts and Today's line (fresh.js)
-export const freshKind = (it) => (isWork(it) ? "lead" : it.kind === "concert" ? "concert" : it.kind === "bucket" ? "bucket" : it.kind === "course" ? "course"
-  : ["release", "story", "news", "meditation"].includes(it.kind) ? "read" : "idea");
+export const freshKind = (it) => (isWork(it) ? "lead" : isRoots(it) ? "roots" : it.kind === "concert" ? "concert" : it.kind === "bucket" ? "bucket" : it.kind === "course" ? "course"
+  : ["release", "story", "news"].includes(it.kind) ? "read" : "idea");
 function itemHTML(it, big) {
   const place = placeOf(it), url = safeUrl(it.url);
   return html`<article class="item${big ? " big" : ""}" data-id="${it.id}" data-fresh="f:${it.id}" data-found="${it.found || ""}" data-fk="${freshKind(it)}"${calable(it) ? html` data-cal="1"` : ""}>
@@ -247,7 +254,7 @@ function regionMatch(it) {
   return it.region === state.region || it.region === "all";
 }
 export function drawFeed() {
-  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isGo(it) && it.kind !== "bucket" && it.kind !== "course" && (state.showHidden || !S.hidden[it.id]) && kindMatch(it) && regionMatch(it) && textMatch(it))
+  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isGo(it) && it.kind !== "bucket" && it.kind !== "course" && !isRoots(it) && (state.showHidden || !S.hidden[it.id]) && kindMatch(it) && regionMatch(it) && textMatch(it))
     .sort((a, b) => score(b) - score(a));
   const items2 = ordered("feed", items);
   const limit = state.all ? items2.length : 12;
@@ -268,7 +275,7 @@ export function drawForYou() {
   const box = $("forYou");
   if (!box) return;
   const no = (it) => { const a = S.do["f-" + it.id]; return !!(a && a.v < 0); };
-  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !S.hidden[it.id] && !no(it) && !(S.reactions[it.id] && S.reactions[it.id].v < 0) && regionMatch(it) && textMatch(it))
+  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isRoots(it) && !S.hidden[it.id] && !no(it) && !(S.reactions[it.id] && S.reactions[it.id].v < 0) && regionMatch(it) && textMatch(it))
     .sort((a, b) => score(b) - score(a));
   const list = ordered("forYou", items);
   const limit = forAll ? list.length : 15;
@@ -393,7 +400,7 @@ export function drawSavedItems() {
   const gone = (D.feed.gone || []).filter((it) => it && it.id != null && S.saved[it.id] && !past(it) && !D.feed.items.some((x) => x.id === it.id));
   mount($("savedList"), D.feed.items.filter((it) => S.saved[it.id] && !past(it)).concat(gone), false, "Nothing saved yet. Tap the star on anything you want to keep; your yes list is in Discover.");
 }
-export { mount, endsSoon, status as itemStatus, WORK_LABEL };
+export { mount, ordered, endsSoon, status as itemStatus, WORK_LABEL };
 export function mountBucketHits(el, wishId) {
   mount(el, D.feed.items.filter((it) => it.kind === "bucket" && it.bucket === wishId && !past(it) && !S.hidden[it.id]), false, "");
 }

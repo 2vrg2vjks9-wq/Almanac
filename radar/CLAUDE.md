@@ -63,6 +63,7 @@ of signal (a count, dot or badge), add it to the audit.
   - `js/notes.js` notes to Claude (/api/note, GitHub token fallback, outbox)
   - `js/saved.js` You tab: saved items, bucket list (edit, remove, Brainstorm wishes), Following (artists and concert-alert
     bells), learned, teach (reactions and answers send by themselves 6 s after the last one, with Undo), forms
+  - `js/roots.js` the Roots tab: stays, events, courses and retreats, things to read, by theme
   - `js/today.js` Today's morning brief, Act now, and the weekend card (Thursday to Sunday)
   - `js/settings.js` Settings (You › gear): status from `status.json`, notification and task switches, monthly budget
   - `js/around.js` Look around (Discover › Nearby) and the Ask Claude offer with instant research
@@ -78,7 +79,7 @@ of signal (a count, dot or badge), add it to the audit.
     bucketlist, `focus` {place, until, since, region?}, `_rules`.
   - `feed` — `{updated, note, items:[{id, kind, region, title, place, city, start, end, summary, why, url,
     found, flags?, pick?, lat?, lon?, bucket?}]}`. kinds: concert, release, news, exhibition, restaurant, story,
-    meditation, work, freelance, bucket. regions: nl, be, de, eu, uk, jp, all (unknown regions show everywhere).
+    meditation, work, freelance, bucket, course, roots. regions: nl, be, de, eu, uk, jp, all (unknown regions show everywhere).
     Work items (kind work/freelance) also take `sub` (event | call | grant | job | freelance | insight), `deadline`
     (YYYY-MM-DD to apply or register by), `org`, `format` (in person / online / hybrid) and `cost`. Without `sub`
     the app guesses: freelance → freelance, has start → event, has end → call, else job.
@@ -200,10 +201,10 @@ of signal (a count, dot or badge), add it to the audit.
 - Two bold moments: the **wind ribbon** (one bar per daylight hour, height = strength, colour = rideable for which
   sport, hatched = wrong direction, dotted lines at the thresholds) and the **Do card** (yellow band for Den Haag,
   grey for "Worth the trip"). Everything else is paper, ink and hairlines: sentence case, no all-caps, no gradients.
-- Floating capsule tab bar: Today · Discover · Wind · Work · You (`data-v="saved"`; Settings opens from its gear icon,
-  `v-settings`). Each thing lives in one place: Today = morning brief + Act now (deadlines, tickets to book, last
+- Floating capsule tab bar: Today · Discover · Roots · Work · You (`data-v="saved"`; Settings opens from its gear icon,
+  `v-settings`; the full wind forecast, `v-wind`, opens from Today since 27 Dec). Each thing lives in one place: Today = morning brief + Act now (deadlines, tickets to book, last
   chances, yes-list soon, bucket moments); Discover = For you (one ranked feed with "Because", location filters
-  built from the items' regions plus Near me), Go (things to go to), Read & listen (release, story, news, meditation),
+  built from the items' regions plus Near me), Go (things to go to), Read & listen (release, story, news),
   Nearby (Look around), one search box with a clear button over the first three, and a one-tap Find more in For you,
   Go and Read & listen that follows the pane's filters (place, Near me, when, what, search text; `/api/ideas` with
   `where`, or the inbox task); Wind = forecast with a place switch (Home spots, Where I am, Search a place:
@@ -294,6 +295,18 @@ filter by it, flags it as "Deadline soon" within 14 days and offers the deadline
 Don't add frameworks or a build step; keep all JSON schemas and localStorage keys backward compatible;
 don't touch the other apps' folders; keep copy plain, sentence case, active voice; run
 `tools/safety_check.py` (and the tests) before pushing, and add any new outside host to its allowlist with a reason.
+- **Roots** (tab, `js/roots.js`, 27 Dec, replaced the Wind tab): communities, regenerative land and inner work. The owner's
+  choices: those three themes, not the mystical side (myth, new age); stays anywhere in the world; searched weekly inside
+  the $5 budget. Feed items with kind "roots": `sub` stay | event | read (`format` book | podcast | film | article), `cat`
+  community | land | inner, optional `when` (free text), `cost`, `flags`, `fit`. `isRoots` (data.js) also moves meditation items
+  and courses with cat mind or land here; whatever is in Roots shows nowhere in Discover (For you, Read & listen,
+  Courses, region filters). Roots items with region "jp" show without a travel focus. The `roots` task (BUILTIN in
+  task.py, Sundays 11:19 Amsterdam, LOW (0.08, 4), switchable, push key `daily`) keeps its pages in
+  `interests.roots.sources`. It isn't low priority: with a full budget those runs are skipped for weeks. The hourly run
+  catches a missed one up on Sunday or Monday afternoon, and `followup` resumes a run that saved fewer than 3 finds.
+- **Wind behind Today** (27 Dec): the wind on Today and "Full forecast and windsurf trips" under it open `v-wind` (forecast, place
+  switch, trips); "‹ Today" goes back, and the Today tab stays lit. The morning wind alert, This week and the weekend
+  card are unchanged. Notes below that say "Wind tab" mean this screen.
 - **New work leads:** Work opens with a "New leads" section (`#workNew`) and the Work tab shows a count. A lead is new when it was found in the last 7 days and isn't in `radar-work-seen`; leaving the Work tab (the `radar-tab` event) marks them seen. On first run, only leads from the last 3 days count as new. The brief's "new leads" link jumps to `#hNewLeads`.
 - **Windsurf trips** (Wind tab, `js/scout.js`, `trips.json`): scouts trips from the Netherlands with good wind, 14 °C or
   warmer by day and low travel costs. `trips.json` holds public destinations (coordinates, good directions, car km and

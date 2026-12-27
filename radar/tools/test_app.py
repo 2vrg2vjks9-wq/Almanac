@@ -31,7 +31,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="radar-test-
 os.makedirs(OUT, exist_ok=True)
 JSONH = {"access-control-allow-origin": "*", "content-type": "application/json"}
 KYOTO = {"latitude": 35.0036, "longitude": 135.7785}
-TABS = ("today", "discover", "wind", "work", "saved")
+TABS = ("today", "discover", "roots", "wind", "work", "saved")  # wind opens from Today, not from the tab bar
 DAY = lambda n: str(datetime.date.today() + datetime.timedelta(days=n))
 
 
@@ -78,6 +78,7 @@ def fixtures():
         it(id="co-1", kind="concert", title="Quiet band live", city="Utrecht", start=DAY(12)),
         it(id="re-1", kind="restaurant", title="Test kitchen", city="Den Haag", flags=["check oats"]),
         it(id="st-1", kind="story", title="A new short story collection", region="all", pick=True),
+        it(id="rl-1", kind="release", title="A quiet new album", region="all", start=DAY(15)),
         it(id="me-1", kind="meditation", title="Silent Saturday", city="Den Haag", start=DAY(4)),
         it(id="jp-1", kind="exhibition", title="Kyoto garden show", region="jp", city="Kyoto", start=DAY(-3), end=DAY(20)),
         it(id="bk-1", kind="bucket", bucket="aurora", title="Aurora window", region="eu", why="Bucket list: See the northern lights"),
@@ -85,6 +86,13 @@ def fixtures():
         it(id="handpan-1", kind="meditation", title="Handpan sound bath", city="Den Haag", region="nl", theme="handpan", start=DAY(8)),
         it(id="course-pottery", kind="course", title="Pottery wheel day", city="Den Haag", region="nl", cat="making", length="day", start=DAY(12)),
         it(id="course-yoga", kind="course", title="Yoga and wing week", city="Tarifa", region="es", cat="mind", length="week", start=DAY(40)),
+        it(id="course-wing", kind="course", title="Downwind clinic week", city="Tarifa", region="es", cat="water", length="week", start=DAY(45)),
+        it(id="roots-host", kind="roots", sub="stay", cat="land", title="Food forest work exchange", org="Test Farm", city="Monchique", region="pt", when="March to June", cost="20 h a week for a bed and meals", summary="Plant trees <b>and</b> dig swales.", flags=["min 2 weeks"], fit=5, found=DAY(0)),
+        it(id="roots-jp", kind="roots", sub="stay", cat="community", title="Village trial week in Shikoku", city="Kamiyama", region="jp", fit=3),
+        it(id="roots-open", kind="roots", sub="event", cat="community", title="Ecovillage open day", city="Den Haag", start=DAY(6), fit=4, found=DAY(-1)),
+        it(id="roots-past", kind="roots", sub="event", cat="inner", title="Last week's circle", city="Den Haag", start=DAY(-6)),
+        it(id="roots-sit", kind="roots", sub="event", cat="inner", title="Weekly evening sit", city="Den Haag", when="Every Wednesday evening"),
+        it(id="roots-pod", kind="roots", sub="read", cat="inner", format="podcast", title="Old stories, retold", org="Test Show", region="all", fit=4),
         it(id="jpeu-1", kind="work", sub="call", title="EU–Japan climate-tech joint call", region="jp", jpeu=True, end=DAY(30)),
         it(id="wing-1", kind="freelance", sub="freelance", title="Weekend wing instructor", region="nl", theme="wing", end=DAY(60)),
         it(id="eco-1", kind="work", sub="call", title="Mentor pool for a climate accelerator", region="eu", end=DAY(20), eco=True, eco_role="mentor"),
@@ -400,7 +408,7 @@ def audit(page, where):
       if (!document.querySelector('.tabs') || document.body.classList.contains('locked')) return null;
       let m; try { m = await import('./js/fresh.js'); } catch (e) { return null; }
       const out = {}, cur = m.freshTab();
-      for (const t of ['discover', 'wind', 'work', 'saved']) {
+      for (const t of ['discover', 'roots', 'work', 'saved']) {
         const c = document.querySelector('.tab[data-v="' + t + '"] .count');
         out[t] = [c ? parseInt(c.textContent, 10) : 0, m.newCount(t)];
       }
@@ -412,7 +420,7 @@ def audit(page, where):
         r = page.evaluate(js)
         if r is None:
             return
-        bad = [t for t in ("discover", "wind", "work", "saved") if r[t][0] != min(r[t][1], 99)]
+        bad = [t for t in ("discover", "roots", "work", "saved") if r[t][0] != min(r[t][1], 99)]
         cur, pn = r["pill"]
         sheet = page.evaluate("() => document.body.classList.contains('locked')")  # the pill steps aside for sheets
         if cur in r and pn != (0 if sheet else r[cur][1]):
@@ -425,7 +433,11 @@ def audit(page, where):
 
 
 def tab(page, name):
-    page.click('.tab[data-v="%s"]' % name); page.wait_for_timeout(150)
+    if name == "wind":  # the full forecast sits behind Today since 27 Dec
+        page.click('.tab[data-v="today"]'); page.click("#windMore")
+    else:
+        page.click('.tab[data-v="%s"]' % name)
+    page.wait_for_timeout(150)
     audit(page, "after opening " + name)
 
 
@@ -524,8 +536,8 @@ def tabs_suite(browser, site, scheme):
     feed_titles = page.locator("#feed .item h3").all_inner_texts()
     check(feed_titles and not any(t in feed_titles for t in ("Stone garden show", "Quiet band live", "Test kitchen", "Aurora window")), "%s: Read & listen leaves out things to go to %s" % (scheme, feed_titles))
     n_all = page.locator("#feed .item").count()
-    page.click('#kinds .pill:has-text("Meditation")'); page.wait_for_timeout(150)
-    check(0 < page.locator("#feed .item").count() < n_all, "%s: Meditation filter narrows the list" % scheme)
+    page.click('#kinds .pill:has-text("Books")'); page.wait_for_timeout(150)
+    check(0 < page.locator("#feed .item").count() < n_all, "%s: Books filter narrows the list" % scheme)
     page.click('#kinds .pill:has-text("Everything")'); page.wait_for_timeout(150)
     shot(page, "read-%s.png" % scheme, False)
     page.click('#panes [data-p="go"]'); page.wait_for_timeout(150)
@@ -1143,12 +1155,53 @@ def lock_suite(browser, site, scheme):
     ctx.close()
 
 
+def roots_checks(page, scheme):
+    """Roots (27 Dec): its own tab for communities, land and inner work; Wind sits behind Today."""
+    check(page.locator(".tabs .tab").evaluate_all("els => els.map((e) => e.dataset.v)") == ["today", "discover", "roots", "work", "saved"], "%s: tab bar has Roots instead of Wind" % scheme)
+    tab(page, "roots"); page.wait_for_timeout(200)
+    t = page.inner_text("#roots")
+    want = ["Food forest work exchange", "Village trial week in Shikoku", "Ecovillage open day", "Weekly evening sit", "Old stories, retold", "Silent Saturday", "Handpan sound bath", "Yoga and wing week"]
+    check(all(x in t for x in want) and page.locator("#roots .item").count() == len(want), "%s: Roots shows its finds, meditation and retreats, also Japan (%d rows)" % (scheme, page.locator("#roots .item").count()))
+    check("Last week's circle" not in t, "%s: a Roots event that has passed is gone" % scheme)
+    check("<b>and</b>" in t and page.locator("#roots .clip b").count() == 0, "%s: text in a find can't become markup" % scheme)
+    check("Every Wednesday evening" in t and "March to June" in t and "Podcast" in t and "Land and food" in t, "%s: rows say when, what and which theme" % scheme)
+    ids = page.evaluate("async () => { const { D } = await import('./js/data.js'), m = await import('./js/roots.js'); return D.feed.items.filter((x) => /^roots-|^me-|^handpan-1|^course-yoga/.test(x.id)).map((x) => [x.id, m.typeOf(x), m.themeOf(x)]); }")
+    check(["course-yoga", "learn", "inner"] in ids and ["me-1", "event", "inner"] in ids and ["roots-host", "stay", "land"] in ids, "%s: finds are sorted into kinds and themes" % scheme)
+    in_disc = page.evaluate("""(w) => { const all = [...document.querySelectorAll('#v-discover .item h3, #v-discover .idea h3')].map((e) => e.textContent); return w.filter((x) => all.some((y) => y.includes(x))); }""", want)
+    check(in_disc == [], "%s: nothing in Roots repeats in Discover %s" % (scheme, in_disc))
+    check(page.evaluate("() => [...document.querySelectorAll('#regions .pill, #forRegions .pill')].every((b) => b.textContent !== 'Portugal')"), "%s: Roots places add no empty filters to Discover" % scheme)
+    shot(page, "roots-%s.png" % scheme, False); shot(page, "roots-%s-full.png" % scheme)
+    page.click('#rootsType [data-k="stay"]'); page.wait_for_timeout(200)
+    check(page.locator("#roots .item").count() == 2, "%s: Roots filters stays" % scheme)
+    page.click('#rootsTheme [data-k="inner"]'); page.wait_for_timeout(200)
+    check(page.locator("#roots .item").count() == 0 and "Nothing like that" in page.inner_text("#roots"), "%s: an empty Roots filter says so" % scheme)
+    page.click('#rootsTheme [data-k="all"]'); page.click('#rootsType [data-k="event"]'); page.wait_for_timeout(200)
+    check(page.locator("#roots .item h3").all_inner_texts()[:2] == ["Silent Saturday", "Ecovillage open day"], "%s: events go by date" % scheme)
+    page.click('#rootsType [data-k="all"]'); page.wait_for_timeout(200)
+    page.locator('#roots .item:has-text("Food forest") .open').first.click(); page.wait_for_selector("#sheet.show", timeout=3000); page.wait_for_timeout(450)
+    sh = page.inner_text("#sheetBody")
+    check("20 h a week for a bed and meals" in sh and "Test Farm" in sh, "%s: a stay's details say what's asked and who hosts" % scheme)
+    shot(page, "roots-sheet-%s.png" % scheme, False)
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    w = page.viewport_size; page.set_viewport_size({"width": 320, "height": 640}); page.wait_for_timeout(250)
+    check(page.evaluate("document.documentElement.scrollWidth <= 320"), "%s: no sideways scroll on Roots at 320 px" % scheme)
+    shot(page, "roots-%s-320.png" % scheme, False); page.set_viewport_size(w); page.wait_for_timeout(200)
+    # Wind behind Today: there and back
+    tab(page, "today"); page.wait_for_timeout(200)
+    check("Ecovillage open day" in page.inner_text("#week"), "%s: This week picks a Roots event" % scheme)
+    page.click("#todayWind"); page.wait_for_timeout(250)
+    check(page.is_visible("#windAll") and page.locator('.tab.on').get_attribute("data-v") == "today", "%s: tapping the wind on Today opens the full forecast, Today stays lit" % scheme)
+    shot(page, "wind-back-%s.png" % scheme, False)
+    page.click("#windBack"); page.wait_for_timeout(250)
+    check(page.is_visible("#todayWind") and not page.is_visible("#windAll"), "%s: the back button returns to Today" % scheme)
+
+
 def do_suite(browser, site, scheme):
     ctx, page, errors = new_page(browser, site, scheme)
     m = Mocks(page)
     page.goto(site); page.wait_for_selector("#todayWind .spot:not(.skel)", timeout=5000)
     # the Discover number counts ideas you haven't seen yet and goes once you open Discover
-    tab(page, "discover"); page.click('#panes [data-p="read"]'); page.wait_for_timeout(300)
+    tab(page, "roots"); page.wait_for_timeout(300)
     check("Handpan" in page.locator('.item:visible:has-text("Handpan sound bath") .flags').first.inner_text(timeout=3000), "%s: handpan shows carry a Handpan label" % scheme)
     # This week on Today, weather-aware Go, Share
     tab(page, "today"); page.wait_for_timeout(500)
@@ -1167,11 +1220,12 @@ def do_suite(browser, site, scheme):
     page.keyboard.press("Escape"); page.wait_for_timeout(400)
     page.click('#panes [data-p="foryou"]'); page.wait_for_timeout(200)
 
+    roots_checks(page, scheme)
     # Courses pane
     tab(page, "discover"); page.click('#panes [data-p="learn"]'); page.wait_for_timeout(300)
     check(page.locator("#courses .item").count() == 2 and "Day course" in page.inner_text("#courses") and page.locator("#feed .item:has-text('Pottery wheel day')").count() == 0, "%s: Courses pane lists courses (not in Read & listen)" % scheme)
     page.click('#courseLen [data-k="week"]'); page.wait_for_timeout(200)
-    check(page.locator("#courses .item").count() == 1 and "Yoga and wing week" in page.inner_text("#courses"), "%s: courses filter by length" % scheme)
+    check(page.locator("#courses .item").count() == 1 and "Downwind clinic week" in page.inner_text("#courses"), "%s: courses filter by length" % scheme)
     page.click('#courseLen [data-k="all"]'); page.click('#courseCat [data-k="making"]'); page.wait_for_timeout(200)
     check(page.locator("#courses .item").count() == 1 and "Pottery" in page.inner_text("#courses"), "%s: courses filter by kind" % scheme)
     page.click('#courseCat [data-k="all"]'); shot(page, "courses-%s.png" % scheme, False)

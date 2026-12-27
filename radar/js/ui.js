@@ -6,7 +6,7 @@ import { get, set, KEYS } from "./store.js";
 export function showTab(name) {
   const from = currentTab();
   setTimeout(() => window.dispatchEvent(new CustomEvent("radar-tab", { detail: { from, to: name } })), 0);
-  const lit = name === "settings" ? "saved" : name; // Settings lives under You
+  const lit = { settings: "saved", wind: "today" }[name] || name; // Settings lives under You, the full forecast under Today
   document.querySelectorAll(".tab").forEach((t) => {
     const on = t.dataset.v === lit;
     t.classList.toggle("on", on);

@@ -3,9 +3,9 @@
 // and foraging, permaculture, creative and outdoor skills). Filled twice a week by the `courses` task as feed items
 // with kind "course", `cat` (see CATS) and `length` (day | weekend | week). Results only: two filter rows, then the rows
 // (normal feed rows, so thumbs, saves, swipes and the detail sheet work as everywhere). Courses in Japan follow the
-// travel focus like other Japan items.
+// travel focus like other Japan items. Retreats and land courses (cat mind and land) show in the Roots tab instead.
 import { $, html, put } from "./util.js";
-import { D, visible, past } from "./data.js";
+import { D, visible, past, isRoots } from "./data.js";
 import { S } from "./store.js";
 import { mount } from "./feed.js";
 
@@ -17,7 +17,7 @@ export const CATS = {
 const LENGTHS = [["all", "Any length"], ["day", "A day"], ["weekend", "A weekend"], ["week", "A week or more"]];
 const view = { len: "all", cat: "all" };
 
-const all = () => ((D.feed && D.feed.items) || []).filter((it) => it.kind === "course" && visible(it) && !past(it) && !S.hidden[it.id]);
+const all = () => ((D.feed && D.feed.items) || []).filter((it) => it.kind === "course" && !isRoots(it) && visible(it) && !past(it) && !S.hidden[it.id]);
 const when = (it) => (it.start ? Date.parse(it.start) : 9e15);
 
 function chips(id, list, cur, key) {

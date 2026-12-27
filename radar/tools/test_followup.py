@@ -43,3 +43,9 @@ assert task.missing("watch") == "", "bonuses not due: nothing owed"
 json.dump([{"title": "x", "body": '{"check": "houses"}'}], open(task.PLAIN + "/notes.json", "w"))
 assert "houses monitor" in task.missing("watch"), "Check now: that monitor is owed"
 print("watch follow-up ok")
+# Roots (27 Dec): a weekly run that saved almost nothing is resumed once
+rt = lambda n, day=d: json.dump({"items": [{"id": "roots-%d" % i, "kind": "roots", "found": day} for i in range(n)]}, open(task.PLAIN + "/feed.json", "w"))
+rt(1); assert "1 new find" in task.missing("roots")
+rt(9, old); assert "0 new find" in task.missing("roots")
+rt(3); assert task.missing("roots") == ""
+print("Roots follow-up ok")

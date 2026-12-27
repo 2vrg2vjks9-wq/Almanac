@@ -5,7 +5,7 @@
 // - Weekend (Thursday to Sunday, on Today): rideable wind on Saturday and Sunday next to your yes list that weekend.
 import { $, html, put, d, today, shortDate, getJSON } from "./util.js";
 import { S } from "./store.js";
-import { D, visible, isWork, tripPoint, nearTrip, emit, on } from "./data.js";
+import { D, visible, isWork, isRoots, tripPoint, nearTrip, emit, on } from "./data.js";
 import { net } from "./wind.js";
 import { showTab, showPane, swipeRow, undoable, say } from "./ui.js";
 import { S as Store, save, get, set, KEYS } from "./store.js";
@@ -126,7 +126,7 @@ export function drawWeekend() {
 
 // --- This week (the owner's wish of 11 Dec): the best 5 to 8 things from every tab in one place, at most two
 // of a kind, nothing that's already in Act now. Wind days, a windsurf trip, Go (yes list first, then strong ideas,
-// with the weather), concerts and handpan, a course, a work deadline, a good find and a Watching update.
+// with the weather), concerts and handpan, a Roots event, a course, a work deadline, a good find and a Watching update.
 const inWeek = (s, n = 7) => { const x = d(s); return !!x && x >= today() && days(x) <= n; };
 function weekItems() {
   const out = [], act = new Set(actItems().map((x) => x.title));
@@ -149,7 +149,9 @@ function weekItems() {
   const feed = D.feed.items.filter((it) => visible(it) && !S.hidden[it.id]);
   feed.filter((it) => it.kind === "concert" && inWeek(it.start)).sort((a, b) => (b.theme === "handpan") - (a.theme === "handpan") || (b.fit || 3) - (a.fit || 3)).slice(0, 2)
     .forEach((it) => out.push({ k: "show", rank: 1, at: d(it.start), title: it.title, sub: (it.theme === "handpan" ? "Handpan" : "Concert") + (it.city ? " · " + it.city : ""), open: () => openItem(it) }));
-  feed.filter((it) => it.kind === "course" && inWeek(it.start, 14)).sort((a, b) => (b.fit || 3) - (a.fit || 3)).slice(0, 1)
+  feed.filter((it) => isRoots(it) && inWeek(it.start, 14)).sort((a, b) => (b.fit || 3) - (a.fit || 3)).slice(0, 1)
+    .forEach((it) => out.push({ k: "roots", rank: 2, at: d(it.start), title: it.title, sub: "Roots" + (it.city ? " · " + it.city : ""), open: () => openItem(it) }));
+  feed.filter((it) => it.kind === "course" && !isRoots(it) && inWeek(it.start, 14)).sort((a, b) => (b.fit || 3) - (a.fit || 3)).slice(0, 1)
     .forEach((it) => out.push({ k: "course", rank: 2, at: d(it.start), title: it.title, sub: "Course" + (it.city ? " · " + it.city : ""), open: () => openItem(it) }));
   feed.filter((it) => isWork(it) && tracked(it) !== "skip" && tracked(it) !== "applied" && deadline(it) && deadline(it) >= today() && days(deadline(it)) <= 7 && (tracked(it) === "interested" || (it.fit || 3) >= 4)).slice(0, 1)
     .forEach((it) => out.push({ k: "work", rank: 1, at: deadline(it), title: it.title, sub: "Work · apply by " + shortDate(deadline(it)), open: () => openItem(it) }));

@@ -166,7 +166,7 @@ button.rday:active { background: var(--sunk); }
 .k-exhibition, .c-art { background: var(--marine); }
 .k-restaurant, .c-food { background: var(--buoy); }
 .k-story, .c-film, .c-talk { background: var(--rose); }
-.k-meditation, .c-calm, .c-outdoors { background: var(--kelp); }
+.k-meditation, .k-roots, .c-calm, .c-outdoors { background: var(--kelp); }
 .k-work { background: var(--ink-2); }
 .k-freelance, .c-design, .k-w-freelance { background: var(--reef); }
 .k-w-event { background: var(--marine); } .k-w-call, .k-w-grant { background: var(--buoy); } .k-w-job { background: var(--kelp); } .k-w-insight { background: var(--rose); }

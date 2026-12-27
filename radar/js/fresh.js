@@ -18,8 +18,9 @@ if (!start) { start = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10
 
 const KIND = { lead: ["lead", "leads", "work"], idea: ["idea", "ideas", "discover"], ad: ["ad", "ads", "saved"],
   concert: ["concert", "concerts", "discover"], bucket: ["bucket-list moment", "bucket-list moments", "saved"],
-  course: ["course", "courses", "discover"], music: ["gig for you", "gigs for you", "saved"], watch: ["Watching update", "Watching updates", "saved"], policy: ["policy update", "policy updates", "work"], read: ["read", "reads", "discover"] };
-const TABS = ["discover", "wind", "work", "saved"];
+  course: ["course", "courses", "discover"], music: ["gig for you", "gigs for you", "saved"], watch: ["Watching update", "Watching updates", "saved"], policy: ["policy update", "policy updates", "work"], read: ["read", "reads", "discover"],
+  roots: ["Roots find", "Roots finds", "roots"] };
+const TABS = ["discover", "roots", "work", "saved"];
 const JUMP = { hSaved: "#savedList", hBucket: "#bucketHits", hMusic: "#music", hFinds: "#wingBox, #wanted", hWatching: "#watching" };
 
 export const wasSeen = (key) => !!seen[key];
@@ -165,7 +166,7 @@ let painting = false;
 export function paint() {
   if (painting) return;
   painting = true;
-  const names = { discover: "Discover", wind: "Wind", work: "Work", saved: "You" };
+  const names = { discover: "Discover", roots: "Roots", work: "Work", saved: "You" };
   TABS.forEach((t) => badge(t, unseenIn("#v-" + t).size, names[t]));
   Object.keys(JUMP).forEach((id) => {
     const b = document.querySelector('#youJump [data-to="' + id + '"]');

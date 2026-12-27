@@ -32,7 +32,7 @@ function adopt(config, feed, taste, things, gear) {
 // --- One list of things to go to ---------------------------------------------------------------
 // Discover › Go shows everything you could go to in one list: the Do ideas from things.json, plus the
 // feed's concerts, exhibitions and restaurants (and a trip's instant picks), turned into ideas so they can
-// be answered yes or no like the rest. Read & listen keeps releases, stories, news and meditation.
+// be answered yes or no like the rest. Read & listen keeps releases, stories and news.
 export const GO_KINDS = { concert: "music", exhibition: "art", restaurant: "food" };
 const GO_FIT = { concert: 5, exhibition: 4, restaurant: 3 }; // artist and museum research is a strong match
 function feedIdea(it) {
@@ -132,16 +132,20 @@ export function focusRegion() {
 export const isTravelRegion = (r) => Object.prototype.hasOwnProperty.call(TRAVEL, r);
 
 export function past(it) {
-  const e = d(it.end) || (it.kind === "concert" ? d(it.start) : null);
+  const e = d(it.end) || (it.kind === "concert" || (it.kind === "roots" && it.sub === "event") ? d(it.start) : null);
   return !!(e && e < today());
 }
 export function visible(it) {
   if (past(it)) return false;
-  // travel regions (Japan) only show while you're there, except work leads: those matter wherever you are
-  if (isTravelRegion(it.region) && focusRegion() !== it.region && !(it.kind === "work" || it.kind === "freelance")) return false;
+  // travel regions (Japan) only show while you're there, except work leads and Roots finds (stays anywhere in the
+  // world, the owner's choice of 27 Dec): those matter wherever you are
+  if (isTravelRegion(it.region) && focusRegion() !== it.region && !(it.kind === "work" || it.kind === "freelance" || it.kind === "roots")) return false;
   return true;
 }
 export const isWork = (it) => it.kind === "work" || it.kind === "freelance";
+// Roots: communities, regenerative land and inner work, in its own tab and nowhere in Discover (roots.js). That's the
+// `roots` task's finds plus what other tasks file under the same themes: meditation, and mind and land courses.
+export const isRoots = (it) => !it.picked && (it.kind === "roots" || it.kind === "meditation" || (it.kind === "course" && (it.cat === "mind" || it.cat === "land")));
 // Things to go to: concerts, exhibitions, food, and any instant city pick with a place on the map
 // (quick research sometimes files a beach or a mural trail under "story").
 export const isGo = (it) => !!GO_KINDS[it.kind] || (!!it.picked && it.lat != null && !isWork(it) && it.kind !== "bucket");

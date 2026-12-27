@@ -10,6 +10,7 @@ import { initFresh } from "./fresh.js";
 import { initTune } from "./tune.js";
 import { drawCourses } from "./courses.js";
 import { drawMusic } from "./music.js";
+import { drawRoots } from "./roots.js";
 import { loadWx } from "./weather.js";
 import { drawCompanies, initCompanies } from "./companies.js";
 import { drawWorkPrefs, groupRank } from "./workprefs.js";
@@ -40,7 +41,7 @@ function drawRegions() {
   const both = () => { drawFeed(); drawForYou(); drawRegions(); };
   segs("regions", r, "region", both); segs("forRegions", r, "region", both);
 }
-function drawAll() { drawRegions(); drawFeed(); drawForYou(); drawWork(); drawCompanies(); drawWorkPrefs(); drawWatching(); drawCourses(); drawMusic(); drawSaved(); drawDo(); drawGear(); drawToday(); if (currentTab() === "settings") drawSettings(); }
+function drawAll() { drawRegions(); drawFeed(); drawForYou(); drawWork(); drawCompanies(); drawWorkPrefs(); drawWatching(); drawCourses(); drawRoots(); drawMusic(); drawSaved(); drawDo(); drawGear(); drawToday(); if (currentTab() === "settings") drawSettings(); }
 
 // --- Lock screen ---------------------------------------------------------------------------
 function showLock(text) {

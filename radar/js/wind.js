@@ -196,7 +196,7 @@ function drawWind(res, stale) {
   $("todayWind").setAttribute("aria-label", "Wind at your spots: " + all.map((a) => {
     const t = a.days.find((Dy) => Dy.wing || Dy.surf);
     return a.spot.name + ", " + (t ? (t.wing ? "wingfoil " : "windsurf ") + dayName(t.day, true).toLowerCase() : "nothing rideable");
-  }).join("; ") + ". Opens the Wind tab.");
+  }).join("; ") + ". Opens the full forecast.");
   const box = $("windAll");
   put(box, html`${all.map((a) => spotHTML(a.spot, a.days, W, true))}`);
   box.querySelectorAll(".spot").forEach((el, i) => wireDetail(el, all[i].spot, all[i].days, W));
@@ -428,5 +428,7 @@ export function initWind() {
   paintPlace();
   const go = () => showTab("wind");
   $("todayWind").onclick = go;
+  $("windMore").onclick = go;
+  $("windBack").onclick = () => showTab("today");
   $("todayWind").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
 }

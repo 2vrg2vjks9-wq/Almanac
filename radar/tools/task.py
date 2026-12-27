@@ -41,19 +41,65 @@ LOW = {  # task: (cap per run in USD, web searches allowed; 0 = WebSearch switch
     "bucket": (0.08, 4),
     "watch": (0.10, 5),   # 14 Dec: bonuses get a fixed slot and more room when due
     "courses": (0.08, 4), # Wed and Sun: fun courses for Discover › Courses (10 Dec)
+    "roots": (0.08, 4),   # Sundays: communities, regenerative land and inner work for the Roots tab (27 Dec)
     "wing": (0.03, 0),    # quick wingfoil check, only when the free pre-check saw new ads (see wing_check)
 }
 STATUS = os.path.join(ROOT, "radar", "status.json")  # public run status for the app (dates, outcomes, spend; nothing personal)
 # When the month's money runs low, these give way first, so the daily refresh and the work search keep running:
-# a low-priority run only goes ahead while it leaves RESERVE of the paced budget for the others.
+# a low-priority run only goes ahead while it leaves RESERVE of the paced budget for the others. Roots isn't one of them:
+# it runs once a week, and in December the low-priority runs were skipped for two weeks in a row.
 LOW_PRIORITY = {"finds", "concerts", "inbox", "watch", "courses"}
 RESERVE = 0.25
-SWITCHABLE = {"finds", "concerts", "work", "bucket", "watch", "courses"}
+SWITCHABLE = {"finds", "concerts", "work", "bucket", "watch", "courses", "roots"}
 SWITCH_AS = {"wing": "finds"}  # the wingfoil watch follows the Second-hand finds switch  # tasks the owner can switch off in Settings (daily and inbox stay on)
 
 # Tasks whose instructions live here instead of in the vault. Keep them free of personal details: they point
 # at the encrypted interests for everything about the owner.
 BUILTIN = {
+    "roots": {
+        "prompt": """Radar's Roots search: find things around other ways to live for the owner of this Radar, for the Roots tab.
+
+Three themes, nothing else (`cat`): community (ecovillages, intentional communities, co-living, new villages, shared
+ownership), land (regenerative farming, food forests, permaculture, rewilding, natural building) and inner
+(meditation, breathwork, silent retreats, circles and other practice, secular or from an established tradition).
+Leave out the mystical side: channelling, astrology, "new earth" or energy-healing claims, plant-medicine or other drug
+ceremonies, and anything promising to cure an illness.
+
+Read radar/.plain/interests.json (about, focus for where the owner is now, work rhythm, taste and diet rules) and
+radar/.plain/feed.json. Roots finds are feed items with kind "roots" and: id ("roots-" + a short slug), sub, cat, title,
+org (host, community or author), place, city, region (nl, be, de, jp, eu or the country code), start and end
+(YYYY-MM-DD) or `when` for something recurring ("Every Wednesday evening"), cost (short text: the price, or what's
+asked and given, e.g. "25 h a week for a bed and meals"), summary (one or two sentences in your own words), why (which
+part of the profile it fits), url (the page you opened), flags (short warnings), fit (1 to 5), found = today.
+- sub "stay": work exchange (Workaway, WWOOF and the like), volunteering on the land, visitor or trial weeks and
+  longer stays in a community. Anywhere in the world. Prefer stays that fit around remote work (a few hours a day,
+  good internet), short enough to try (one to four weeks), and near wind, surf or nature. The summary says the hours
+  asked, what you get, the shortest stay and the season, as far as the page says. Flags for what the owner should
+  know first: "fee to join", "min 2 months", "shared room", "no reviews yet", "check diet".
+- sub "event": open days, tours, work days, talks, sits, circles, festivals and gatherings. The home city and its
+  surroundings first, then the rest of the Netherlands; abroad only for something really worth the trip.
+- sub "read": a book, podcast, film or long article that inspires, good storytelling before handbooks. Set `format`
+  (book | podcast | film | article), org = the author or show, region "all". Mix new and classic, and now and then a
+  critical one: why communities fail counts too.
+A retreat, workshop or course isn't a roots item: add it as a course (kind "course", id "course-" + slug, cat "mind" for
+retreats and practice or "land" for permaculture, farming and natural building, length day | weekend | week, plus the
+fields above); the app shows it in this tab too.
+
+1. Remove roots items that have passed, are full or are no longer offered.
+2. Open the pages saved in `interests.roots.sources` ([{name, url, cat}]) with WebFetch first. When the list is
+   missing or short, start it with the ones below that work: gen-europe.org/events/ and ecovillage.org/events/
+   (ecovillage events and tours), gen-nl.nl/agenda/ and gen-nl.nl/vacatures/ (Dutch ecovillages: agenda, places
+   and people wanted), www.workaway.info/en/hostlist?all=1 and www.workaway.info/en/hostlist?country=PT&region=Alentejo
+   (work exchange; each host has its own page /en/host/<number>), neos.life/calendar and neos.life/volunteer (a village and
+   retreat centre in Alentejo), boeddhistischdagblad.nl/agenda/ (meditation days and retreats). Then use your
+   searches for what's thin: something local, a stay somewhere new, something to read. Keep good pages in the
+   list (at most 30).
+3. Keep 15 to 30 live roots items spread over the three themes and the three kinds, at most 12 of them to read. Give
+   fit 5 only to a clear match. Never invent prices, dates or reviews: leave out what the page doesn't say.
+4. Final message: follow the push rule; name only something that clearly fits and has a date or a limited number of
+   places.""",
+        "quiet": ["Nothing new."],
+    },
     "courses": {
         "prompt": """Radar's course scout: find fun things for the owner of this Radar to learn, for Discover › Courses.
 
@@ -328,8 +374,8 @@ EXTRA["inbox"] += ("- A radar-ask note holds JSON {\"ask\": \"bucket-brainstorm\
                    "- A \"Do: more ideas\" interest note: find 5 to 8 things to do now (Den Haag first, the note says what\n"
                    "  of, and where: a place or coordinates means there, not Den Haag; then set trip = true) and add them to\n"
                    "  things.json `ideas` with new unique ids, found = today, fresh = true.\n"
-                   "- A \"Read & listen: more\" note: add 5 new feed items of the kinds it names (release, story, news,\n"
-                   "  meditation) that fit the owner's taste, each with a url you opened and found = today.\n")
+                   "- A \"Read & listen: more\" note: add 5 new feed items of the kinds it names (release, story,\n"
+                   "  news) that fit the owner's taste, each with a url you opened and found = today.\n")
 EXTRA["inbox"] += ("- A new bucket-list wish: add it to interests.bucketlist with a new id and do a first check right away\n"
                    "  (good moments now, a few good pages in `sources`, `checked` = today).\n")
 EXTRA["inbox"] += ("- A city note (radar-location) or a Do request for a place away from home: also look for padel there (courts\n"
@@ -373,7 +419,7 @@ EXTRA["concerts"] = GIG_RULES + CONCERT_RULES + HANDPAN_RULES
 EXTRA["inbox"] += ("- A city note (radar-location): also look for handpan/hang concerts, sound baths and gatherings there during the\n"
                    "  stay (theme \"handpan\", rules as in the concerts task).\n")
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
-PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch", "courses": "daily"}
+PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch", "courses": "daily", "roots": "daily"}
 
 
 def say(msg):
@@ -444,6 +490,8 @@ QUOTA = {
              "finds nothing.",
     "bucket": "Minimum for this run: for each wish you check, at least 1 concrete, current option (a dated event, trip, "
               "offer or listing) as a bucket feed item, unless the page you opened shows there is truly none.",
+    "roots": "Minimum for this run: at least 6 new items, with at least 2 stays, 1 event in or near the owner's home city and "
+             "1 thing to read, watch or listen to.",
 }
 
 
@@ -1012,7 +1060,7 @@ def status():
 # once every 3 days. Inbox, apply and the wingfoil watch are left out (finding nothing there is normal).
 QUALITY_SKIP = {"inbox", "apply", "wing"}
 TASK_LABEL = {"daily": "daily update", "finds": "second-hand finds", "concerts": "concerts and handpan", "work": "work search",
-              "bucket": "bucket list", "watch": "Watching", "courses": "courses"}
+              "bucket": "bucket list", "watch": "Watching", "courses": "courses", "roots": "Roots search"}
 RUN_ERROR = {"kind": "none"}
 
 
@@ -1727,6 +1775,8 @@ FOLLOWUP_MIN = 0.04  # the owner's choice (14 Dec): resuming re-reads the whole 
 
 def missing(name):
     """A reminder for what the run still owes, or "" when it's done."""
+    if name == "roots":
+        return roots_missing()
     if name not in ("concerts", "watch"):
         return ""
     try:
@@ -1741,6 +1791,21 @@ def missing(name):
     return ("You stopped before the gig scan was saved: interests.suggestions.music.at isn't today (%s). Do the "
             "\"Gigs for you\" step now (only good fits; none is fine), save it to radar/.plain/interests.json with "
             "at = today (valid JSON), then finish with the same kind of final message as before." % today)
+
+
+def roots_missing():
+    """The Roots search runs once a week, so a run that saved almost nothing costs a whole week: resume it once."""
+    today = datetime.date.today().isoformat()
+    try:
+        items = json.load(open(os.path.join(PLAIN, "feed.json"))).get("items") or []
+    except Exception:
+        return ""
+    n = sum(1 for x in items if isinstance(x, dict) and str(x.get("id", "")).startswith(("roots-", "course-")) and str(x.get("found", ""))[:10] == today)
+    if n >= 3:
+        return ""
+    return ("You stopped with %d new find(s) saved in radar/.plain/feed.json (found = %s); this search runs only once a week. "
+            "Save what you already opened and found as items now, in the roots format, then add more from the pages listed "
+            "in step 2 until there are at least 6 (valid JSON), and finish with the same kind of final message as before." % (n, today))
 
 
 def watch_missing(it, today):
