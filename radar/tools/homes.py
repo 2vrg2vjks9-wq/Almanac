@@ -299,7 +299,7 @@ def score(h, area, clim, budget):
         s = c["summer"]
         summ = 5 if 21 <= s <= 27 else 4 if 19 <= s <= 29 else 3 if 17 <= s <= 31 else 2
         wet = 1 if c.get("rain", 0) >= 1200 else 0
-        out["weather"] = (max(1, int((win + summ - wet) / 2 + .5)), "highs of %d° in winter and %d° in summer, %s mm of rain a year" % (c["winter"], s, "{:,.0f}".format(round(c.get("rain", 0), -1))))
+        out["weather"] = (max(1, (win + summ - wet) // 2), "highs of %d° in winter and %d° in summer, %s mm of rain a year" % (c["winter"], s, "{:,.0f}".format(round(c.get("rain", 0), -1))))
     else:
         out["weather"] = (None, "not measured yet")
 

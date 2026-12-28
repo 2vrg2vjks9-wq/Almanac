@@ -54,6 +54,7 @@ assert q["total"] <= h["total"], "a gap in the ad never helps"
 assert S(H(type="apartment", plot_m2=None))["land"] == 1 and S(H(type="plot", condition=None))["repairs"] == 1
 assert S(H(lat=43.0, lon=-7.4))["wing"] < s["wing"], "far from the spot scores lower"
 assert homes.score(H(area="sicily-west", lat=37.9, lon=12.5), areas["sicily-west"], c, 60000)["scores"][4]["s"] == 1
+assert homes.score(H(), N, dict(c, rain=1900), 60000)["scores"][6]["s"] == 3, "mild but very wet is a 3, not a 4"
 x = homes.score(H(), N, {}, 60000); assert x["scores"][3]["s"] is None and "not measured" in x["scores"][3]["why"] and 1 <= x["total"] <= 5
 
 # woods and sea from the map: a square wood west of the hamlet, coast 5.5 km north; unknown stays unknown
