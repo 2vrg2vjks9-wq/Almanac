@@ -251,7 +251,7 @@
    "id": "home-cedeira-mestas",
    "area": "galicia-north",
    "title": "Stone house in a valley by the Mestas river",
-   "place": "",
+   "place": "6.5 km from town",
    "city": "Cedeira",
    "lat": 43.634,
    "lon": -8.012,
@@ -267,13 +267,14 @@
    "flags": [
     "for sale since June 2025"
    ],
-   "exact": true
+   "exact": true,
+   "rev": 1
   },
   {
    "id": "home-cedeira-3km",
    "area": "galicia-north",
    "title": "Large stone house with views near Cedeira",
-   "place": "",
+   "place": "3 km from the centre",
    "city": "Cedeira",
    "lat": 43.655,
    "lon": -8.035,
@@ -414,104 +415,191 @@
    "nature_note": "rural hamlet; surroundings not described",
    "url": "https://www.idealista.com/en/inmueble/112098392/",
    "summary": "The cheapest of the lot: a stone village house to restore on a big plot, with a granary."
-  }
- ],
- "probe": [
-  {
-   "name": "cabanas-iris",
-   "area": "galicia-north",
-   "place": "Irís",
-   "city": "Cabanas",
-   "lat": 43.42,
-   "lon": -8.13
   },
   {
-   "name": "viveiro-chavin",
+   "id": "home-viveiro-chavin",
    "area": "galicia-east",
+   "title": "Country house with land in the Chavín valley",
    "place": "Chavín",
    "city": "Viveiro",
-   "lat": 43.62,
-   "lon": -7.59
+   "lat": 43.599,
+   "lon": -7.5885,
+   "exact": true,
+   "price": 39000,
+   "type": "house",
+   "house_m2": 85,
+   "plot_m2": 3500,
+   "condition": "unknown",
+   "url": "https://www.idealista.com/inmueble/110278428/",
+   "summary": "A small country house on a big plot, five minutes' drive from the centre of Viveiro. The results page doesn't say what state it is in.",
+   "flags": [
+    "price seen in October"
+   ],
+   "was": 40000
   },
   {
-   "name": "viveiro-outeiro",
+   "id": "home-cervo-espineirido",
    "area": "galicia-east",
-   "place": "Outeiro, Chavín",
-   "city": "Viveiro",
-   "lat": 43.62,
-   "lon": -7.59
-  },
-  {
-   "name": "viveiro-xunqueira",
-   "area": "galicia-east",
-   "place": "Xunqueira",
-   "city": "Viveiro",
-   "lat": 43.65,
-   "lon": -7.59
-  },
-  {
-   "name": "cervo-espineirido",
-   "area": "galicia-east",
+   "title": "Stone house with granary and barns in Espiñeirido",
    "place": "Espiñeirido",
    "city": "Cervo",
-   "lat": 43.67,
-   "lon": -7.41
+   "lat": 43.6769,
+   "lon": -7.4272,
+   "exact": true,
+   "price": 74000,
+   "type": "house",
+   "house_m2": 373,
+   "plot_m2": 2748,
+   "condition": "rebuild",
+   "url": "https://www.idealista.com/inmueble/113284617/",
+   "summary": "A big stone house to restore, with a granary and open barns, a few minutes from San Cibrao and its beaches."
   },
   {
-   "name": "vimianzo-bribes",
-   "area": "galicia-west",
-   "place": "Bribes",
-   "city": "Vimianzo",
-   "lat": 43.11,
-   "lon": -9.03
-  },
-  {
-   "name": "ortigueira-vilarnovo",
+   "id": "home-cabanas-iris",
    "area": "galicia-north",
+   "title": "Stone house, half restored, in Irís",
+   "place": "Irís",
+   "city": "Cabanas",
+   "lat": 43.4264,
+   "lon": -8.1486,
+   "exact": true,
+   "price": 79000,
+   "type": "house",
+   "house_m2": 119,
+   "plot_m2": 1280,
+   "condition": "full",
+   "url": "https://www.yaencontre.com/venta/casa/inmueble-45880-107997273",
+   "summary": "The outside is finished; inside it is one open space still to lay out. Cabanas is the way into the Fragas do Eume forest park."
+  },
+  {
+   "id": "home-viveiro-outeiro",
+   "area": "galicia-east",
+   "title": "Traditional stone house in Outeiro, Chavín",
+   "place": "Outeiro, Chavín",
+   "city": "Viveiro",
+   "lat": 43.6107,
+   "lon": -7.5825,
+   "exact": true,
+   "price": 76000,
+   "type": "house",
+   "house_m2": 198,
+   "plot_m2": 2950,
+   "condition": "unknown",
+   "url": "https://www.idealista.com/inmueble/112609923/",
+   "summary": "A stone house on almost 3,000 m², ten minutes from Viveiro. The results page doesn't say what state it is in.",
+   "flags": [
+    "price seen in October"
+   ]
+  },
+  {
+   "id": "home-ortigueira-vilarnovo",
+   "area": "galicia-north",
+   "title": "House on half a hectare in Vilarnovo",
    "place": "Vilarnovo",
    "city": "Ortigueira",
-   "lat": 43.68,
-   "lon": -7.85
+   "lat": 43.6197,
+   "lon": -7.8622,
+   "exact": true,
+   "price": 78000,
+   "type": "house",
+   "house_m2": 202,
+   "plot_m2": 5184,
+   "condition": "rebuild",
+   "url": "https://www.idealista.com/inmueble/111612345/",
+   "summary": "A country house to restore on the biggest plot around Ortigueira found so far."
   },
   {
-   "name": "ortigueira-biduido",
+   "id": "home-ortigueira-biduido",
    "area": "galicia-north",
+   "title": "Stone house with valley views in Biduído",
    "place": "Biduído",
    "city": "Ortigueira",
-   "lat": 43.68,
-   "lon": -7.85
+   "lat": 43.6418,
+   "lon": -7.7663,
+   "exact": true,
+   "price": 69000,
+   "type": "house",
+   "house_m2": 189,
+   "plot_m2": 3770,
+   "condition": "full",
+   "nature": 4,
+   "nature_note": "views over the valley",
+   "url": "https://www.idealista.com/inmueble/113142357/",
+   "summary": "A stone house from around 1900 that needs a full renovation, looking out over the valley."
   },
   {
-   "name": "ortigueira-clara",
+   "id": "home-ortigueira-mill",
    "area": "galicia-north",
-   "place": "A Clara",
+   "title": "Old flour mill sheltered by trees",
+   "place": "Clara",
    "city": "Ortigueira",
    "lat": 43.68,
-   "lon": -7.85
+   "lon": -7.85,
+   "price": 66000,
+   "type": "house",
+   "house_m2": 114,
+   "plot_m2": 2075,
+   "condition": "rebuild",
+   "nature": 5,
+   "nature_note": "a grove of trees shelters it from the wind",
+   "url": "https://www.idealista.com/inmueble/101129893/",
+   "summary": "A former flour mill to restore, on a plot with a grove around it."
   },
   {
-   "name": "ortigueira-murovasco",
-   "area": "galicia-north",
-   "place": "As Neves",
-   "city": "Ortigueira",
-   "lat": 43.6,
-   "lon": -7.85
-  },
-  {
-   "name": "ortigueira-pousadoiro",
-   "area": "galicia-north",
-   "place": "Pousadoiro",
-   "city": "Ortigueira",
-   "lat": 43.68,
-   "lon": -7.85
-  },
-  {
-   "name": "alfoz-reirado",
+   "id": "home-viveiro-xunqueira",
    "area": "galicia-east",
-   "place": "O Reirado",
-   "city": "Alfoz",
-   "lat": 43.52,
-   "lon": -7.42
+   "title": "Stone house with old mills by the estuary",
+   "place": "Xunqueira",
+   "city": "Viveiro",
+   "lat": 43.6569,
+   "lon": -7.6002,
+   "exact": true,
+   "price": 59000,
+   "type": "house",
+   "house_m2": 240,
+   "plot_m2": 1600,
+   "condition": "rebuild",
+   "url": "https://www.idealista.com/inmueble/98500483/",
+   "summary": "An old stone house to restore, with disused mills inside.",
+   "flags": [
+    "plot: 1,600 m² listed, 2,000 m² in the text"
+   ]
+  },
+  {
+   "id": "home-vimianzo-bribes",
+   "area": "galicia-west",
+   "title": "Small stone house on three plots in Bribes",
+   "place": "Bribes",
+   "city": "Vimianzo",
+   "lat": 43.121,
+   "lon": -9.0441,
+   "exact": true,
+   "price": 45000,
+   "type": "house",
+   "house_m2": 50,
+   "plot_m2": 5351,
+   "condition": "unknown",
+   "url": "https://www.yaencontre.com/venta/casa/inmueble-67085-103661274",
+   "summary": "A very small stone house with three adjoining plots. The results page doesn't say what state it is in."
+  },
+  {
+   "id": "home-ortigueira-murovasco",
+   "area": "galicia-north",
+   "title": "Large stone house in Muro Vasco",
+   "place": "Muro Vasco",
+   "city": "Ortigueira",
+   "lat": 43.62,
+   "lon": -7.86,
+   "price": 50000,
+   "type": "house",
+   "house_m2": 353,
+   "plot_m2": 3010,
+   "condition": "full",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "url": "https://www.idealista.com/inmueble/106595273/",
+   "summary": "A very large stone house to renovate, inland near As Neves."
   }
- ]
+ ],
+ "probe": []
 }

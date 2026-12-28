@@ -69,6 +69,7 @@ assert e["hamlet"] and (g["lat"], g["lon"]) == (43.6, -8.0) and 45 <= e["woods"]
 assert S(g)["nature"] == 5 and "within 1 km; rural" in g["scores"][5]["why"]
 g = H(place="Hamlet", nature=None); homes.surroundings(g, N, nope); assert g["env"]["woods"] is None and g["env"]["sea"] is None and S(g)["nature"] is None
 g = H(place=None, nature=3); homes.surroundings(g, N, osm); assert g["env"]["woods"] is None and 3.8 < g["env"]["sea"] < 4.2 and S(g)["nature"] == 3, "a town centre says nothing about woods"
+g = H(exact=True, place="Hamlet"); homes.surroundings(g, N, osm); assert g["env"]["hamlet"] and g["lat"] == 43.65, "exact coordinates are kept"
 g = H(nature=4, env={"woods": 0}); assert S(g)["nature"] == 4, "an empty map never lowers what the ad says"
 assert len(homes.rings({"type": "relation", "members": [{"role": "outer", "geometry": sq(1, 1, 2, 2)}, {"role": "inner", "geometry": sq(1.2, 1.2, 1.4, 1.4)}]})) == 1
 
@@ -99,6 +100,10 @@ data2 = {"starters": [{k: v for k, v in H(id="home-s").items() if k != "kind"}, 
 assert homes.starters(it, feed, data2) == 2 and all(i["kind"] == "home" for i in feed["items"])
 feed["items"] = []; assert homes.starters(it, feed, data2) == 0
 assert homes.starters({}, {"items": [], "gone": [{"url": "https://example.org/t"}]}, data2) == 1
+
+it2 = {"homes": {"started": ["home-s"]}}; f2 = {"items": [H(id="home-s", price=50000, note="kept")]}
+homes.starters(it2, f2, {"starters": [dict(H(id="home-s", price=48000), rev=1)]}); assert f2["items"][0]["price"] == 48000 and f2["items"][0]["note"] == "kept"
+f2["items"][0]["price"] = 47000; homes.starters(it2, f2, {"starters": [dict(H(id="home-s", price=48000), rev=1)]}); assert f2["items"][0]["price"] == 47000, "a correction goes in once"
 
 # push: written by Radar, only new and good ones, each with its id
 top = [dict(H(id="home-1"), total=4.2), dict(H(id="home-2"), total=4.0), dict(H(id="home-3"), total=2.1)]

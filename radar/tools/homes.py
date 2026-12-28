@@ -202,12 +202,12 @@ def surroundings(h, area, fetch=get):
     """h.env = {at, hamlet, woods (% of the land within 1 km, None = not known), sea (km, None = not known)}. The hamlet is
     looked up by name near the town; when only the town is known the woods stay unknown, because they say nothing there."""
     fetch = quick if fetch is get else fetch
-    e = {"at": datetime.date.today().isoformat(), "hamlet": False, "woods": None, "sea": None}
+    e = {"at": datetime.date.today().isoformat(), "hamlet": bool(h.get("exact")), "woods": None, "sea": None}
     h["env"] = e
     if h.get("lat") is None:
         return e
     pause = lambda: time.sleep(1.1 if fetch is quick else 0)
-    if h.get("place"):
+    if h.get("place") and not h.get("exact"):  # exact = the coordinates come from the ad or were looked up by hand
         try:
             q = urllib.parse.urlencode({"q": "%s, %s" % (h["place"], h.get("city") or ""), "format": "json", "limit": 5, "countrycodes": area["country"].lower()})
             for x in fetch("https://nominatim.openstreetmap.org/search?" + q):
@@ -219,7 +219,7 @@ def surroundings(h, area, fetch=get):
             pass
         pause()
     at = "%.4f,%.4f" % (h["lat"], h["lon"])
-    if e["hamlet"] or h.get("exact"):
+    if e["hamlet"]:
         try:
             near = "(around:%d,%s);" % (WOODS_KM * 1000, at)
             els = overpass('[out:json][timeout:18];(way["landuse"="forest"]%s way["natural"="wood"]%s relation["landuse"="forest"]%s relation["natural"="wood"]%s);out geom;' % (near, near, near, near), fetch)
@@ -333,6 +333,9 @@ def starters(it, feed, data=None):
     items = feed.setdefault("items", [])
     gone = {g.get("url") for g in feed.get("gone") or [] if isinstance(g, dict)}
     for s in data.get("starters") or []:
+        for x in items:  # a higher `rev` corrects the facts of a home that's already in
+            if x.get("id") == s["id"] and s.get("rev", 0) > x.get("rev", 0):
+                x.update(s)
         if s["id"] in done:
             continue
         done.add(s["id"])
@@ -363,7 +366,8 @@ def tidy(it, feed, fetch=get, before=None):
         h["region"] = a["region"]
         h["found"] = str(h.get("found") or today)[:10]
         locate(h, a, fetch)
-        if left and (h.get("env") or {}).get("sea") is None:
+        e = h.get("env") or {}
+        if left and (e.get("sea") is None or (e.get("woods") is None and (e.get("hamlet") or h.get("exact")))):
             surroundings(h, a, fetch); left -= 1
         score(h, a, clim.get(a["id"]), data["budget"])
     homes.sort(key=lambda h: -h["total"])

@@ -317,12 +317,14 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
   Public area data (budget, towns, agents' pages, nearest wing and surf spot, flight, rental income and rules) is in
   `radar/homes.json`; wind, temperature, rain and swell are measured from Open-Meteo 2023–2025 in `prepare`, free, kept in
   `interests.homes.climate` for 180 days (the log prints those figures: public places). The `homes` task (BUILTIN, Saturdays
-  11:29, second chances Sat and Sun 13 and 19 UTC, LOW (0.08, 4), not low priority, switchable, push key `watch`) does the
-  three Galician areas every week plus one other in turn. `tidy` drops doubles, and homes a run takes off (sold) go to
+  11:29, second chances Sat and Sun 13 and 19 UTC, LOW (0.08, 4), not low priority, switchable, push key `watch`) does two
+  of the four Galician areas a week plus one other in turn; `ask_max` is the highest asking price, `budget` what prices are
+  scored against. Woods within 1 km (raise Nature: 20% = 4, 45% = 5) and the distance to the sea come from OpenStreetMap
+  (`surroundings`, `env` on the home; Nominatim finds the hamlet), at most 4 minutes a run (`MAP_SECONDS`), the rest next run. `tidy` drops doubles, and homes a run takes off (sold) go to
   `feed.gone`. The push is written by `push_text`: at most 3 new homes with a total of 3.4 or more. idealista's rules forbid opening
   its ad pages: runs read only its result pages, and the link check skips it (`NO_CHECK`). To add a home by hand without the
   passphrase, put its facts (public ad only) under `starters` in homes.json and dispatch `homes`: each id goes in once, also
-  when the budget skips the search. Test: `radar/tools/test_homes.py`.
+  when the budget skips the search (raise `rev` to correct one); `probe` places are only measured, and shown in the run's log. Test: `radar/tools/test_homes.py`.
 - **New work leads:** Work opens with a "New leads" section (`#workNew`) and the Work tab shows a count. A lead is new when it was found in the last 7 days and isn't in `radar-work-seen`; leaving the Work tab (the `radar-tab` event) marks them seen. On first run, only leads from the last 3 days count as new. The brief's "new leads" link jumps to `#hNewLeads`.
 - **Windsurf trips** (Wind tab, `js/scout.js`, `trips.json`): scouts trips from the Netherlands with good wind, 14 °C or
   warmer by day and low travel costs. `trips.json` holds public destinations (coordinates, good directions, car km and
