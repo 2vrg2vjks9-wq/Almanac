@@ -72,6 +72,14 @@ g = H(place=None, nature=3); homes.surroundings(g, N, osm); assert g["env"]["woo
 g = H(nature=4, env={"woods": 0}); assert S(g)["nature"] == 4, "an empty map never lowers what the ad says"
 assert len(homes.rings({"type": "relation", "members": [{"role": "outer", "geometry": sq(1, 1, 2, 2)}, {"role": "inner", "geometry": sq(1.2, 1.2, 1.4, 1.4)}]})) == 1
 
+# a slow or halting map server can't hold a run up, and half an answer isn't an answer
+homes.CLOCK["until"] = homes.time.monotonic() - 1
+try: homes.quick("https://example.org/"); assert False
+except TimeoutError: pass
+g = H(place="Hamlet"); homes.surroundings(g, N); assert g["env"]["sea"] is None and homes.MAP_SECONDS <= 300
+try: homes.overpass("x", lambda u: {"remark": "runtime error: timed out", "elements": []}); assert False
+except OSError: pass
+
 # place: nonsense coordinates are looked up by town, in the right country, and never invented
 g = H(lat=10, lon=10); homes.locate(g, N, fake); assert (g["lat"], g["lon"]) == (43.66, -8.05)
 g = H(lat=None, lon=None); homes.locate(g, N, nope); assert "lat" not in g

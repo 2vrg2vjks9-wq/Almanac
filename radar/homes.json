@@ -450,14 +450,6 @@
    "lon": -7.59
   },
   {
-   "name": "viveiro-monteiros",
-   "area": "galicia-east",
-   "place": "Monteiros",
-   "city": "Viveiro",
-   "lat": 43.65,
-   "lon": -7.59
-  },
-  {
    "name": "cervo-espineirido",
    "area": "galicia-east",
    "place": "Espiñeirido",
@@ -509,14 +501,6 @@
    "name": "ortigueira-pousadoiro",
    "area": "galicia-north",
    "place": "Pousadoiro",
-   "city": "Ortigueira",
-   "lat": 43.68,
-   "lon": -7.85
-  },
-  {
-   "name": "ortigueira-pol",
-   "area": "galicia-north",
-   "place": "Senra",
    "city": "Ortigueira",
    "lat": 43.68,
    "lon": -7.85

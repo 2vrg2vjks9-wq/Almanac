@@ -131,17 +131,40 @@ def locate(h, area, fetch=get):
 
 
 # --- Woods and sea around a home, from OpenStreetMap (28 Dec: "in or near forests and close to the sea") -----------
-OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter")
 WOODS_KM, SEA_KM = 1.0, 20
 AT_MOST = 20  # homes measured per run (free servers: one request at a time, with a pause)
+MAP_SECONDS, MAP_WAIT = 240, 20  # all map lookups of a run together, and one answer
+CLOCK = {"until": None}  # (28 Dec: a slow server held a run up for 17 minutes; what isn't measured in time is tried again next run)
 
 
-def overpass(q, fetch=get):
+def quick(url):
+    now = time.monotonic()
+    if CLOCK["until"] is None:
+        CLOCK["until"] = now + MAP_SECONDS
+    left = CLOCK["until"] - now
+    if left < 3:
+        raise TimeoutError("out of time for the map")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "radar-homes"}), timeout=min(MAP_WAIT, left)) as r:
+        body = b""
+        while True:  # the timeout above is per read: a server that drips would never trip it
+            part = r.read(262144)
+            if not part:
+                return json.loads(body)
+            body += part
+            if time.monotonic() > min(CLOCK["until"], now + 2 * MAP_WAIT) or len(body) > 25_000_000:
+                raise TimeoutError("too slow or too big")
+
+
+def overpass(q, fetch=quick):
     for host in OVERPASS:
         try:
-            return fetch(host + "?data=" + urllib.parse.quote(q)).get("elements") or []
+            d = fetch(host + "?data=" + urllib.parse.quote(q))
         except Exception:
-            time.sleep(2 if fetch is get else 0)
+            time.sleep(1)
+            continue
+        if not d.get("remark"):  # a remark means it ran out of time halfway: not an answer
+            return d.get("elements") or []
     raise OSError("overpass")
 
 
@@ -178,11 +201,12 @@ def inside(la, lo, ring):
 def surroundings(h, area, fetch=get):
     """h.env = {at, hamlet, woods (% of the land within 1 km, None = not known), sea (km, None = not known)}. The hamlet is
     looked up by name near the town; when only the town is known the woods stay unknown, because they say nothing there."""
+    fetch = quick if fetch is get else fetch
     e = {"at": datetime.date.today().isoformat(), "hamlet": False, "woods": None, "sea": None}
     h["env"] = e
     if h.get("lat") is None:
         return e
-    pause = lambda: time.sleep(1.2 if fetch is get else 0)
+    pause = lambda: time.sleep(1.1 if fetch is quick else 0)
     if h.get("place"):
         try:
             q = urllib.parse.urlencode({"q": "%s, %s" % (h["place"], h.get("city") or ""), "format": "json", "limit": 5, "countrycodes": area["country"].lower()})
@@ -198,7 +222,7 @@ def surroundings(h, area, fetch=get):
     if e["hamlet"] or h.get("exact"):
         try:
             near = "(around:%d,%s);" % (WOODS_KM * 1000, at)
-            els = overpass('[out:json][timeout:60];(way["landuse"="forest"]%s way["natural"="wood"]%s relation["landuse"="forest"]%s relation["natural"="wood"]%s);out geom;' % (near, near, near, near), fetch)
+            els = overpass('[out:json][timeout:18];(way["landuse"="forest"]%s way["natural"="wood"]%s relation["landuse"="forest"]%s relation["natural"="wood"]%s);out geom;' % (near, near, near, near), fetch)
             woods = [r for el in els for r in rings(el)]
             grid = [(h["lat"] + y * WOODS_KM / 10 / 111.2, h["lon"] + x * WOODS_KM / 10 / (111.2 * math.cos(math.radians(h["lat"])))) for x in range(-10, 11) for y in range(-10, 11) if x * x + y * y <= 100]
             e["woods"] = round(100 * sum(1 for p in grid if any(inside(p[0], p[1], r) for r in woods)) / len(grid))
@@ -206,7 +230,7 @@ def surroundings(h, area, fetch=get):
             pass
         pause()
     try:
-        els = overpass('[out:json][timeout:60];way["natural"="coastline"](around:%d,%s);out geom;' % (SEA_KM * 1000, at), fetch)
+        els = overpass('[out:json][timeout:18];way["natural"="coastline"](around:%d,%s);out geom;' % (SEA_KM * 1000, at), fetch)
         pts = [km(h["lat"], h["lon"], p["lat"], p["lon"]) for el in els for p in el.get("geometry") or []]
         e["sea"] = round(min(pts), 1) if pts else SEA_KM
     except Exception:
@@ -373,8 +397,6 @@ def probe(data=None, fetch=get):
     names from public ads, so the run's log may show them."""
     data = data or load()
     areas = {a["id"]: a for a in data["areas"]}
-    out = []
     for p in (data.get("probe") or [])[:AT_MOST]:
         h = dict(p)
-        out.append((p.get("name") or p.get("place"), dict(surroundings(h, areas[p["area"]], fetch), lat=h["lat"], lon=h["lon"])))
-    return out
+        yield p.get("name") or p.get("place"), dict(surroundings(h, areas[p["area"]], fetch), lat=h["lat"], lon=h["lon"])
