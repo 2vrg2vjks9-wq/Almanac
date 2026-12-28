@@ -348,7 +348,7 @@
    "result": "ok"
   },
   "homes": {
-   "at": "2026-12-28T21:34:32Z",
+   "at": "2026-12-28T21:37:48Z",
    "result": "skipped: budget"
   },
   "inbox": {
@@ -382,5 +382,5 @@
    "result": "ok"
   }
  },
- "updated": "2026-12-28T21:34:32Z"
+ "updated": "2026-12-28T21:37:48Z"
 }
