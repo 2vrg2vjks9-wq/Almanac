@@ -17,7 +17,7 @@ const NOTIFY = [
   ["concerts", "Concert alerts", "When an artist you follow announces a show nearby."],
   ["daily", "Morning update", "What the daily research added."],
   ["finds", "Second-hand finds", "Good wingfoil finds right away (loud, also in quiet hours); other clear matches after the morning scan."],
-  ["watch", "Watching", "Important changes in what Radar watches for you (You › Watching, Work › Policy)."],
+  ["watch", "Watching", "Important changes in what Radar watches for you (You › Watching, Work › Policy), and new holiday homes that score well."],
 ];
 const TASKS = [
   ["work", "Work search", "Tuesdays and Fridays, about $0.10 a run."],
@@ -27,9 +27,10 @@ const TASKS = [
   ["watch", "Watching", "4 times a week, 2 monitors a run, about $0.06 a run."],
   ["courses", "Courses", "Wednesdays and Sundays, fun courses for Discover › Courses, about $0.06 a run."],
   ["roots", "Roots", "Sundays: stays, events, books and podcasts for the Roots tab, up to $0.08 a run."],
+  ["homes", "Holiday homes", "Saturdays: homes for sale with land near wind and surf, scored under You › Holiday homes, up to $0.08 a run."],
 ];
 const BUDGETS = [3, 5, 8, 10];
-const TASK_NAMES = { daily: "Daily update", inbox: "Notes from the phone", finds: "Second-hand finds", wing: "Wingfoil watch", concerts: "Concert check", work: "Work search", bucket: "Bucket-list check", watch: "Watching", courses: "Courses", roots: "Roots" };
+const TASK_NAMES = { daily: "Daily update", inbox: "Notes from the phone", finds: "Second-hand finds", wing: "Wingfoil watch", concerts: "Concert check", work: "Work search", bucket: "Bucket-list check", watch: "Watching", courses: "Courses", roots: "Roots", homes: "Holiday homes" };
 const cur = () => S.settings || {};
 // everything the settings note carries (task.py apply keeps only known values)
 export const settingsNote = (s) => ({ notify: s.notify || {}, tasks: s.tasks || {}, budget: s.budget || 5, work: s.work, alerts: alerts(s), house: s.house });
@@ -82,7 +83,7 @@ function toggle(group, [k, label, sub]) {
 
 // Quality: what each search added in its last runs (status.json `quality`, counts only) and, from this phone's own
 // reactions to things it found in the last 30 days, how many you liked out of those you reacted to.
-const TASK_OF = (it) => (it.kind === "work" || it.kind === "freelance" ? "work" : it.kind === "roots" ? "roots" : it.kind === "course" ? "courses" : it.kind === "bucket" ? "bucket" : it.kind === "concert" ? "concerts" : "daily");
+const TASK_OF = (it) => (it.kind === "work" || it.kind === "freelance" ? "work" : it.kind === "roots" ? "roots" : it.kind === "home" ? "homes" : it.kind === "course" ? "courses" : it.kind === "bucket" ? "bucket" : it.kind === "concert" ? "concerts" : "daily");
 function liked() {
   const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), out = {};
   const add = (task, v) => { if (!v) return; const o = out[task] || (out[task] = { up: 0, n: 0 }); o.n++; if (v > 0) o.up++; };

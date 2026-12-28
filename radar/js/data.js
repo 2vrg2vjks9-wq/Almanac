@@ -146,6 +146,8 @@ export const isWork = (it) => it.kind === "work" || it.kind === "freelance";
 // Roots: communities, regenerative land and inner work, in its own tab and nowhere in Discover (roots.js). That's the
 // `roots` task's finds plus what other tasks file under the same themes: meditation, and mind and land courses.
 export const isRoots = (it) => !it.picked && (it.kind === "roots" || it.kind === "meditation" || (it.kind === "course" && (it.cat === "mind" || it.cat === "land")));
+// Holiday homes for sale: only under You › Holiday homes (homes.js), nowhere in Discover.
+export const isHome = (it) => it.kind === "home";
 // Things to go to: concerts, exhibitions, food, and any instant city pick with a place on the map
 // (quick research sometimes files a beach or a mural trail under "story").
 export const isGo = (it) => !!GO_KINDS[it.kind] || (!!it.picked && it.lat != null && !isWork(it) && it.kind !== "bucket");

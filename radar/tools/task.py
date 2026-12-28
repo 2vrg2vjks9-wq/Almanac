@@ -42,6 +42,7 @@ LOW = {  # task: (cap per run in USD, web searches allowed; 0 = WebSearch switch
     "watch": (0.10, 5),   # 14 Dec: bonuses get a fixed slot and more room when due
     "courses": (0.08, 4), # Wed and Sun: fun courses for Discover › Courses (10 Dec)
     "roots": (0.08, 4),   # Sundays: communities, regenerative land and inner work for the Roots tab (27 Dec)
+    "homes": (0.08, 4),   # Saturdays: holiday homes for You › Holiday homes (28 Dec); scores come from homes.py, free
     "wing": (0.03, 0),    # quick wingfoil check, only when the free pre-check saw new ads (see wing_check)
 }
 STATUS = os.path.join(ROOT, "radar", "status.json")  # public run status for the app (dates, outcomes, spend; nothing personal)
@@ -50,12 +51,48 @@ STATUS = os.path.join(ROOT, "radar", "status.json")  # public run status for the
 # it runs once a week, and in December the low-priority runs were skipped for two weeks in a row.
 LOW_PRIORITY = {"finds", "concerts", "inbox", "watch", "courses"}
 RESERVE = 0.25
-SWITCHABLE = {"finds", "concerts", "work", "bucket", "watch", "courses", "roots"}
+SWITCHABLE = {"finds", "concerts", "work", "bucket", "watch", "courses", "roots", "homes"}
 SWITCH_AS = {"wing": "finds"}  # the wingfoil watch follows the Second-hand finds switch  # tasks the owner can switch off in Settings (daily and inbox stay on)
 
 # Tasks whose instructions live here instead of in the vault. Keep them free of personal details: they point
 # at the encrypted interests for everything about the owner.
 BUILTIN = {
+    "homes": {
+        "prompt": """Radar's holiday-home search: find homes for sale for You › Holiday homes. Radar scores them itself from the
+facts you record, so your job is facts, not opinions: never write scores, totals or praise.
+
+radar/homes.json holds the budget (EUR, for the purchase), `ask_max` and the areas with their towns and starting pages. The areas for
+this run are listed at the end. Homes are items in radar/.plain/feed.json with kind "home" and:
+id ("home-" + a short slug, never reused), area (the area's id), title (plain, e.g. "Stone house in a valley near Cedeira"),
+place (hamlet or parish), city (the municipality), price (EUR, a number; `was` = the old price after a drop),
+type (house | plot | apartment), house_m2, plot_m2 (numbers; leave out what the page doesn't say),
+condition: ready (furnished or lived in), light (kitchen and bathroom there, needs updating), full (sound, but needs a
+  full renovation), rebuild (a ruin, or the roof or structure must be redone), unknown (the page doesn't say),
+nature: 5 = woods on or right next to the plot, 4 = quiet countryside the page describes, 3 = a rural hamlet or parish
+  without more detail, 2 = the edge of a town, 1 = a street in town; nature_note = the words behind it, short,
+built (year, when given), url (the ad's own page), summary (one or two sentences in your own words: rooms, water,
+outbuildings, what must be done), flags (short warnings: "shared access", "no water connected", "check it was built
+legally"; for a house built after 1975 on rural land always the last one), found = today for new ones.
+
+What fits: a house with a big plot (1,000 m2 or more), in or next to woods and close to the sea (within about 15 km), comes
+first; an apartment only when it is exceptional. Asking price up to `ask_max` in homes.json. Deep in nature, woods and
+quiet count for more than size; when the page mentions woodland (monte, bosque, robles, pinar, eucaliptos, bosco), say so. Never add an empty rural plot unless
+the page says a house may be built on it (urban or village land, or a permit): new homes on rural land are generally
+banned there, while an old house may be rebuilt. €1-house schemes count when the town has houses on offer now: price 1,
+condition rebuild, and the deposit and deadline for the works in the summary.
+
+1. Check the homes already in feed.json for this run's areas on the pages below: update a changed price (keep the old one
+   in `was`), and remove homes that are sold, reserved or no longer listed ("vendido", "reservado", "venduto").
+2. Open this run's starting pages and the good pages in `interests.homes.sources` ([{name, url, area}]) with WebFetch, and
+   ask for every ad's price, house and plot size, condition, place, whether it is sold, and its link. Local agents come
+   first: their ads can be opened. On idealista read only the result pages, never the ad pages (/inmueble/, /imovel/,
+   /immobile/: its rules forbid that); take the facts from the results and use the ad's address as `url` unopened.
+   Use your web searches for agents and portals in areas without pages, and keep good ones in the list (at most 30).
+3. Add the 3 to 8 best new homes. The same house is often advertised twice: add it once, with the local agent's page.
+   Facts only from the page: a missing plot size or condition stays missing. Never add a url listed in feed.gone.
+4. Set interests.homes.checked = today. Final message: exactly "Done." (Radar writes the notification itself).""",
+        "quiet": ["Nothing new."],
+    },
     "roots": {
         "prompt": """Radar's Roots search: find things around other ways to live for the owner of this Radar, for the Roots tab.
 
@@ -419,7 +456,7 @@ EXTRA["concerts"] = GIG_RULES + CONCERT_RULES + HANDPAN_RULES
 EXTRA["inbox"] += ("- A city note (radar-location): also look for handpan/hang concerts, sound baths and gatherings there during the\n"
                    "  stay (theme \"handpan\", rules as in the concerts task).\n")
 # Which Settings switch silences a task's push (the owner turns them on and off on the phone).
-PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch", "courses": "daily", "roots": "daily"}
+PUSH = {"daily": "daily", "inbox": "daily", "finds": "finds", "wing": "finds", "concerts": "concerts", "work": "work", "bucket": "daily", "watch": "watch", "courses": "daily", "roots": "daily", "homes": "watch"}
 
 
 def say(msg):
@@ -811,6 +848,9 @@ def link_state(url):
     return "ok"
 
 
+NO_CHECK = re.compile(r"^https?://(?:www\.)?idealista\.", re.I)  # its robots.txt forbids opening ads; the homes run checks its lists
+
+
 def link_items(it, feed, things, gear):
     """(list, item) pairs for every item with a web link."""
     out = [(feed.get("items"), x) for x in feed.get("items") or []]
@@ -869,6 +909,8 @@ def links():
         today = datetime.date.today()
         due = {}
         for _, x in link_items(it, feed, things, gear):
+            if NO_CHECK.match(x["url"]):
+                continue
             u = x["url"]; k = hashlib.sha256(u.encode()).hexdigest()[:12]
             c = chk.get(k) if isinstance(chk.get(k), list) else ["", 0]
             if not c[0] or (today - datetime.date.fromisoformat(c[0])).days >= LINK_RECHECK or c[1]:
@@ -906,13 +948,13 @@ def links():
         shutil.rmtree(PLAIN, ignore_errors=True)
 
 
-def save_quietly(name):
-    """Encrypt and commit interests without a Claude run (the wingfoil watch's first look)."""
+def save_quietly(name, files=("radar/data/interests.enc.json",)):
+    """Encrypt and commit data without a Claude run (the wingfoil watch's first look, homes when money is short)."""
     os.remove(os.path.join(PLAIN, "tasks.json"))
     vault("lock")
-    f = "radar/data/interests.enc.json"
-    subprocess.run(["git", "add", "--", f], cwd=ROOT, check=True)
-    if subprocess.run(["git", "diff", "--cached", "--quiet", "--", f], cwd=ROOT).returncode == 0:
+    files = list(files)
+    subprocess.run(["git", "add", "--"] + files, cwd=ROOT, check=True)
+    if subprocess.run(["git", "diff", "--cached", "--quiet", "--"] + files, cwd=ROOT).returncode == 0:
         return
     subprocess.run(["git", "-c", "user.name=Radar", "-c", "user.email=radar@users.noreply.github.com",
                     "commit", "-q", "-m", "Radar %s" % name], cwd=ROOT, check=True)
@@ -922,9 +964,50 @@ def save_quietly(name):
     say("couldn't save the first look; it tries again next run")
 
 
+# --- Holiday homes (28 Dec): the free part around Claude's run, see homes.py ------------------------------------
+def homes_module():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import homes
+    return homes
+
+
+def homes_prepare():
+    """Add hand-found homes, measure new areas and score everything, before (and also without) a Claude run. Keeps the
+    list as it stood in .plain/homes_before.json. The log gets counts and the measured figures of public areas only."""
+    H = homes_module()
+    it, feed, things, gear = plain_data()
+    n = H.starters(it, feed)
+    m = H.climate(it)
+    lst = H.tidy(it, feed)
+    if n:
+        feed["updated"] = datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    save_plain(it, feed, things, gear)
+    json.dump(lst, open(os.path.join(PLAIN, "homes_before.json"), "w"), ensure_ascii=False)
+    say("homes: %d in the list, %d added by hand, %d area(s) measured" % (len(lst), n, m))
+    for k, c in sorted(it["homes"]["climate"].items()):
+        say("homes climate %s: %s" % (k, ", ".join("%s %s" % (x, c.get(x)) for x in ("wing", "winter", "summer", "rain", "swell"))))
+
+
+def homes_finish():
+    """Score what Claude recorded; returns the push text."""
+    H = homes_module()
+    it, feed, things, gear = plain_data()
+    try:
+        before = json.load(open(os.path.join(PLAIN, "homes_before.json")))
+    except Exception:
+        before = []
+    lst = H.tidy(it, feed, before=before)
+    save_plain(it, feed, things, gear)
+    ids = {b.get("id") for b in before}
+    say("homes: %d in the list, %d new, %d taken off" % (len(lst), sum(1 for h in lst if h["id"] not in ids), len(ids - {h["id"] for h in lst})))
+    return H.push_text(lst, ids)
+
+
 def prepare(name):
     vault("unlock")
     snapshot_ids()
+    if name == "homes":
+        homes_prepare()
     if name == "wing":
         ip, gp = os.path.join(PLAIN, "interests.json"), os.path.join(PLAIN, "gear.json")
         it = json.load(open(ip))
@@ -1003,13 +1086,20 @@ def prepare(name):
         if fp:
             json.dump(fp, open(os.path.join(PLAIN, "freep.json"), "w"), indent=1, ensure_ascii=False)
             prompt += "\n\n" + FREEP_RULES
+    if name == "homes":
+        prompt += "\n\n" + "\n".join("This run: %s (area id %s; towns: %s)\n%s" % (a["name"], a["id"], a["towns"], "\n".join("  " + u for u in a["pages"]) or "  no pages yet: search for agents")
+                                      for a in homes_module().this_run())
     if name in QUOTA:
         prompt += "\n\n" + QUOTA[name]
-    prompt += "\n\n" + PUSH_RULE
+    if name != "homes":  # its push is written by homes.py
+        prompt += "\n\n" + PUSH_RULE
     open(os.path.join(TMP, "prompt.txt"), "w").write(prompt)
     output(model=CHEAP if billed else (t.get("model") or "claude-sonnet-5-5"), run=str(run).lower(),
            cap=("%.2f" % cap) if billed else "", nosearch="true" if billed and not searches else "false")
     say("%d note(s); %s" % (len(notes), ("running Claude (%s)" % ("low-cost" if billed else "subscription")) if run else "nothing to do"))
+    if name == "homes" and not run:  # no money or switched off: hand-found homes and fresh scores still go live
+        os.remove(os.path.join(PLAIN, "homes_before.json"))
+        save_quietly(name, ["radar/data/interests.enc.json", "radar/data/feed.enc.json", "radar/status.json"])
 
 
 STAMPED = ["feed", "things", "taste", "gear"]  # files whose `updated` the app shows ("updated 3 days ago")
@@ -1060,7 +1150,7 @@ def status():
 # once every 3 days. Inbox, apply and the wingfoil watch are left out (finding nothing there is normal).
 QUALITY_SKIP = {"inbox", "apply", "wing"}
 TASK_LABEL = {"daily": "daily update", "finds": "second-hand finds", "concerts": "concerts and handpan", "work": "work search",
-              "bucket": "bucket list", "watch": "Watching", "courses": "courses", "roots": "Roots search"}
+              "bucket": "bucket list", "watch": "Watching", "courses": "courses", "roots": "Roots search", "homes": "holiday-home search"}
 RUN_ERROR = {"kind": "none"}
 
 
@@ -1396,6 +1486,11 @@ def finish(name):
         # Claude may only change the data: its instructions (tasks.json) are never re-encrypted from what it
         # left, and only the known data files are committed; anything else it touched is thrown away.
         os.remove(os.path.join(PLAIN, "tasks.json"))
+        if name == "homes":
+            res = homes_finish()
+            b = os.path.join(PLAIN, "homes_before.json")
+            if os.path.exists(b):
+                os.remove(b)
         stamp()
         res = filter_push(res)  # drop what was pushed or seen before; saved in interests before the lock
         set_status(name, "ok", cost_now, added_count())
@@ -1777,6 +1872,8 @@ def missing(name):
     """A reminder for what the run still owes, or "" when it's done."""
     if name == "roots":
         return roots_missing()
+    if name == "homes":
+        return homes_missing()
     if name not in ("concerts", "watch"):
         return ""
     try:
@@ -1806,6 +1903,23 @@ def roots_missing():
     return ("You stopped with %d new find(s) saved in radar/.plain/feed.json (found = %s); this search runs only once a week. "
             "Save what you already opened and found as items now, in the roots format, then add more from the pages listed "
             "in step 2 until there are at least 6 (valid JSON), and finish with the same kind of final message as before." % (n, today))
+
+
+def homes_missing():
+    """Holiday homes run once a week too: resume once when the check wasn't recorded and hardly anything was added."""
+    today = datetime.date.today().isoformat()
+    try:
+        done = str((json.load(open(os.path.join(PLAIN, "interests.json"))).get("homes") or {}).get("checked") or "")[:10] == today
+        items = json.load(open(os.path.join(PLAIN, "feed.json"))).get("items") or []
+        had = {b.get("id") for b in json.load(open(os.path.join(PLAIN, "homes_before.json")))}
+    except Exception:
+        return ""
+    n = sum(1 for x in items if isinstance(x, dict) and x.get("kind") == "home" and x.get("id") not in had)
+    if done or n >= 3:
+        return ""
+    return ("You stopped with %d new home(s) saved in radar/.plain/feed.json and interests.homes.checked isn't today (%s). Save "
+            "the homes you already read as items now, in the home format (facts only), open the pages of this run you haven't "
+            "read yet, set interests.homes.checked = today (valid JSON), then finish with exactly \"Done.\"" % (n, today))
 
 
 def watch_missing(it, today):

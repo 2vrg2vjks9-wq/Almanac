@@ -739,3 +739,23 @@ body:has(#undoBar.show) .new-jump { opacity: 0; pointer-events: none; }
 .st-cost small b { font-weight: 600; color: var(--ink); }
 .rec-where { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
 .rec-where small { color: var(--ink-3); font-size: 13px; }
+/* Holiday homes: nine scores in the row (number and bar, so colour is never the only signal), reasons in the sheet (28 Dec) */
+.k-home { background: var(--reef); }
+.state.home-t { color: var(--ink); }
+.item p.home-line { font: 600 14px/1.45 var(--ui); color: var(--ink); margin-top: 4px; }
+.hs { list-style: none; margin: 10px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 16px; }
+.hs li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 3px 6px; font: 12.5px/1.3 var(--ui); color: var(--ink-2); min-width: 0; }
+.hs b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hs i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--calm); overflow: hidden; }
+.hs u { display: block; height: 100%; border-radius: 2px; background: var(--ink-3); text-decoration: none; }
+.hs .hi u { background: var(--kelp); } .hs .mid u { background: var(--buoy); } .hs .lo u { background: var(--flag); }
+.hs-h { font: 500 18px/1.3 var(--read); margin: 20px 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hs-t { font: 600 14px/1.3 var(--ui); color: var(--ink-2); }
+.hs-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.hs-list li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.hs-list b { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 14px/1 var(--ui); background: var(--sunk); color: var(--ink-2); }
+.hs-list .hi b { color: var(--kelp-ink); } .hs-list .mid b { color: var(--buoy-ink); } .hs-list .lo b { color: var(--flag-ink); }
+.hs-list .hi b, .hs-list .mid b, .hs-list .lo b { background: color-mix(in srgb, currentColor 14%, transparent); }
+.hs-list div { min-width: 0; font: 14px/1.45 var(--ui); color: var(--ink-2); }
+.hs-list strong { display: block; color: var(--ink); font-weight: 600; }
+@media (max-width: 360px) { .hs { gap: 8px 12px; } .hs li { font-size: 12px; } }

@@ -19,9 +19,9 @@ if (!start) { start = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10
 const KIND = { lead: ["lead", "leads", "work"], idea: ["idea", "ideas", "discover"], ad: ["ad", "ads", "saved"],
   concert: ["concert", "concerts", "discover"], bucket: ["bucket-list moment", "bucket-list moments", "saved"],
   course: ["course", "courses", "discover"], music: ["gig for you", "gigs for you", "saved"], watch: ["Watching update", "Watching updates", "saved"], policy: ["policy update", "policy updates", "work"], read: ["read", "reads", "discover"],
-  roots: ["Roots find", "Roots finds", "roots"] };
+  roots: ["Roots find", "Roots finds", "roots"], home: ["holiday home", "holiday homes", "saved"] };
 const TABS = ["discover", "roots", "work", "saved"];
-const JUMP = { hSaved: "#savedList", hBucket: "#bucketHits", hMusic: "#music", hFinds: "#wingBox, #wanted", hWatching: "#watching" };
+const JUMP = { hSaved: "#savedList", hBucket: "#bucketHits", hMusic: "#music", hFinds: "#wingBox, #wanted", hHomes: "#homes", hWatching: "#watching" };
 
 export const wasSeen = (key) => !!seen[key];
 export function isNew(key, found) {

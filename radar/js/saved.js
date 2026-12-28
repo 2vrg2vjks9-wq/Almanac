@@ -1,5 +1,6 @@
 // Saved tab: starred items, bucket list, what Radar has learned, teaching it (reactions,
 // new interests), show hidden, plus the short reaction notice and the Saved tab dot.
+import { drawHomes } from "./homes.js";
 import { $, html, put, isoDay, ago } from "./util.js";
 import { S, save } from "./store.js";
 import { D, emit, on, refreshUntil } from "./data.js";
@@ -398,7 +399,7 @@ export function initSaved() {
   $("showHidden").onclick = () => {
     state.showHidden = !state.showHidden;
     $("showHidden").textContent = state.showHidden ? "Hide hidden items" : "Show hidden items";
-    drawFeed(); drawWork();
+    drawFeed(); drawWork(); drawHomes();
     showTab("discover"); showPane("read");
   };
 }

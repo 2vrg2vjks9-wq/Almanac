@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,0..100;1,9..144,400,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <!-- Bump on every change. Older copies of the app compare this line with the live page and reload. -->
-<script>var APP_VERSION="2026-12-27a";</script>
+<script>var APP_VERSION="2026-12-28a";</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -200,12 +200,13 @@
       <button class="rbtn tune-btn" id="tuneYou" type="button" aria-label="Tune your searches"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Tune</span></button>
       <button class="rbtn" id="setBtn" type="button" aria-label="Settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </header>
-    <p class="sub">What you saved, your bucket list, second-hand finds, and what Radar has learned about you.</p>
+    <p class="sub">What you saved, your bucket list, second-hand finds, holiday homes, and what Radar has learned about you.</p>
     <nav class="seg jump" id="youJump" aria-label="Jump to">
       <button class="pill" type="button" data-to="hSaved">Saved</button>
       <button class="pill" type="button" data-to="hBucket">Bucket list</button>
       <button class="pill" type="button" data-to="hMusic">Music</button>
       <button class="pill" type="button" data-to="hFinds">Finds</button>
+      <button class="pill" type="button" data-to="hHomes">Homes</button>
       <button class="pill" type="button" data-to="hWatching">Watching</button>
       <button class="pill" type="button" data-to="hLearned">Learned</button>
       <button class="pill" type="button" data-to="setBtn">Settings</button>
@@ -247,6 +248,10 @@
       <h3 class="tune-h">Houses to watch</h3>
       <div id="houseTune"></div>
     </div>
+
+    <h2 id="hHomes">Holiday homes</h2>
+    <p class="sub">For sale around your budget, with land, near wind and surf. Each home gets nine scores from 1 to 5; tap one to see what they rest on.</p>
+    <div class="sheet" id="homes"></div>
 
     <h2 id="hWatching">Watching</h2>
     <p class="sub">Radar checks these about twice a week and only pushes when something important changes.</p>

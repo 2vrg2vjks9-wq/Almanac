@@ -72,6 +72,9 @@ def fixtures():
             {"id": "g-quiet", "name": "Quiet Band", "about": "Already followed: must not show.", "date": DAY(4), "found": DAY(0)}]}}, "concertAlerts": {"artists": ["Quiet Band"], "notified": []},
     }
     it = lambda **k: dict({"region": "nl", "place": "", "city": "", "start": None, "end": None, "summary": "A test item.", "why": "test", "url": "https://example.org/", "found": DAY(-10)}, **k)
+    crit = ["price", "repairs", "land", "wing", "surf", "nature", "weather", "flight", "rental"]
+    home = lambda i, title, total, s, **k: it(**dict({"id": i, "kind": "home", "title": title, "region": "es", "area": "test", "type": "house", "total": total, "lat": 43.6, "lon": -8.0, "why": None,
+                                                      "scores": [{"k": c, "s": v, "why": "Reason for " + c} for c, v in zip(crit, s)]}, **k))
     feed = {"updated": DAY(0) + "T07:00:00+02:00", "note": "test", "items": [
         it(id="ex-1", kind="exhibition", title="Stone garden show", city="Den Haag", start=DAY(-20), end=DAY(5), lat=52.08, lon=4.31),
         it(id="ex-2", kind="exhibition", title="Light and space", city="Rotterdam", start=DAY(3), end=DAY(60), found=DAY(0)),
@@ -93,6 +96,11 @@ def fixtures():
         it(id="roots-past", kind="roots", sub="event", cat="inner", title="Last week's circle", city="Den Haag", start=DAY(-6)),
         it(id="roots-sit", kind="roots", sub="event", cat="inner", title="Weekly evening sit", city="Den Haag", when="Every Wednesday evening"),
         it(id="roots-pod", kind="roots", sub="read", cat="inner", format="podcast", title="Old stories, retold", org="Test Show", region="all", fit=4),
+        home("home-best", "Granary house near the lagoon", 3.4, [3, 3, 5, 4, 5, 3, 4, 3, 2], city="Moeche", price=60000, house_m2=90, plot_m2=5700, condition="light", allin=92000, built=1988,
+             summary="Two bedrooms <b>and</b> a well.", flags=["check it was built legally"], found=DAY(0)),
+        home("home-ruin", "Stone ruin in a valley", 3.1, [5, 1, 4, 4, 5, None, 4, 3, 2], city="Cedeira", price=36000, was=42000, house_m2=102, plot_m2=4914, condition="rebuild", allin=167000, found=DAY(-1)),
+        home("home-flat", "Flat by the harbour", 2.6, [4, 5, 1, 4, 4, 1, 4, 3, 2], city="Cedeira", price=55000, type="apartment", house_m2=60, condition="ready"),
+        *[home("home-more-%d" % i, "Extra house %d" % i, 2.0, [2] * 9, city="Narón", price=40000 + i, house_m2=80, plot_m2=900) for i in range(5)],
         it(id="jpeu-1", kind="work", sub="call", title="EU–Japan climate-tech joint call", region="jp", jpeu=True, end=DAY(30)),
         it(id="wing-1", kind="freelance", sub="freelance", title="Weekend wing instructor", region="nl", theme="wing", end=DAY(60)),
         it(id="eco-1", kind="work", sub="call", title="Mentor pool for a climate accelerator", region="eu", end=DAY(20), eco=True, eco_role="mentor"),
@@ -1196,6 +1204,46 @@ def roots_checks(page, scheme):
     check(page.is_visible("#todayWind") and not page.is_visible("#windAll"), "%s: the back button returns to Today" % scheme)
 
 
+def homes_checks(page, scheme):
+    """Holiday homes (28 Dec): under You, best first, nine scores in the row and the reasons in the sheet."""
+    tab(page, "saved"); page.click('#youJump [data-to="hHomes"]'); page.wait_for_timeout(900)
+    rows = page.locator("#homes .item")
+    check(rows.locator("h3").all_inner_texts()[:3] == ["Granary house near the lagoon", "Stone ruin in a valley", "Flat by the harbour"] and rows.count() == 6, "%s: homes go best first, six at a time" % scheme)
+    first = rows.first.inner_text().replace("\u00a0", " ")
+    check("€60,000 · 90 m² house · 5,700 m² land" in first and "3.4 of 5" in first and "Moeche" in first, "%s: a home shows price, sizes, place and total" % scheme)
+    check(rows.first.locator(".hs li").evaluate_all("els => els.map((e) => e.innerText.replace(/\\s+/g, ' ').trim())") == ["Price 3", "Repairs 3", "Land 5", "Wingfoil 4", "Surf 5", "Nature 3", "Weather 4", "Flight 3", "Rental 2"], "%s: all nine scores show in the row" % scheme)
+    ruin = page.locator('#homes .item:has-text("Stone ruin")')
+    check("Nature ?" in " ".join(ruin.locator(".hs").inner_text().split()) and "(was €42,000)" in ruin.inner_text().replace("\u00a0", " "), "%s: an unknown score is a question mark, a price drop shows the old price" % scheme)
+    check("60 m² apartment" in page.locator('#homes .item:has-text("Flat by")').inner_text().replace("\u00a0", " "), "%s: an apartment isn't called a house" % scheme)
+    check("<b>and</b>" in first and rows.first.locator(".clip b").count() == 0, "%s: text in an ad can't become markup" % scheme)
+    page.locator("#hHomes").evaluate("(e) => e.scrollIntoView({ block: 'start' })"); page.wait_for_timeout(200)
+    shot(page, "homes-%s.png" % scheme, False)
+    in_disc = page.evaluate("() => [...document.querySelectorAll('#v-discover h3, #week b')].filter((e) => /Granary|Stone ruin|Extra house/.test(e.textContent)).length")
+    check(in_disc == 0 and page.evaluate("() => [...document.querySelectorAll('#regions .pill, #forRegions .pill')].filter((b) => b.textContent === 'Spain').length") <= 2, "%s: homes stay out of Discover" % scheme)
+    page.click("#homes .more"); page.wait_for_timeout(200)
+    check(page.locator("#homes .item").count() == 8, "%s: Show more shows every home" % scheme)
+    page.locator('#homes .item:has-text("Granary") .open').click(); page.wait_for_selector("#sheet.show", timeout=3000); page.wait_for_timeout(450)
+    sh = page.inner_text("#sheetBody")
+    check(all("Reason for " + c in sh for c in ("price", "repairs", "land", "wing", "surf", "nature", "weather", "flight", "rental")) and "Roughly €92,000" in sh and "built 1988" in sh and "Usable, needs updating" in sh, "%s: the sheet gives a reason for every score and the all-in estimate" % scheme)
+    shot(page, "homes-sheet-%s.png" % scheme, False)
+    page.locator("#sheetBody .hs-list").evaluate("(e) => e.scrollIntoView({ block: 'start' })"); page.wait_for_timeout(150); shot(page, "homes-sheet2-%s.png" % scheme, False)
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    w = page.viewport_size; page.set_viewport_size({"width": 320, "height": 640}); page.wait_for_timeout(250)
+    check(page.evaluate("document.documentElement.scrollWidth <= 320") and page.locator("#homes .hs li").evaluate_all("els => els.every((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 34)"), "%s: scores fit at 320 px without wrapping" % scheme)
+    page.locator("#hHomes").evaluate("(e) => e.scrollIntoView({ block: 'start' })"); page.wait_for_timeout(150)
+    shot(page, "homes-%s-320.png" % scheme, False); page.set_viewport_size(w); page.wait_for_timeout(200)
+    # hide one, get it back, and save one
+    page.locator('#homes .item:has-text("Flat by") [data-a="hide"]').click(); page.wait_for_timeout(250)
+    check(page.locator('#homes .item:has-text("Flat by")').count() == 0, "%s: a hidden home leaves the list" % scheme)
+    page.click("#showHidden"); page.wait_for_timeout(200); tab(page, "saved")
+    check(page.locator('#homes .item:has-text("Flat by")').count() == 1, "%s: Show hidden items brings a hidden home back" % scheme)
+    page.locator('#homes .item:has-text("Flat by") [data-a="hide"]').click(); page.click("#showHidden"); page.wait_for_timeout(200); tab(page, "saved")
+    page.locator('#homes .item:has-text("Granary") [data-a="save"]').click(); page.wait_for_timeout(250)
+    check("Granary house" in page.inner_text("#savedList") and "Repairs" in page.inner_text("#savedList"), "%s: a saved home keeps its scores under Saved" % scheme)
+    page.locator('#homes .item:has-text("Granary") [data-a="save"]').click(); page.wait_for_timeout(250)
+    audit(page, "after the homes checks")
+
+
 def do_suite(browser, site, scheme):
     ctx, page, errors = new_page(browser, site, scheme)
     m = Mocks(page)
@@ -1221,6 +1269,7 @@ def do_suite(browser, site, scheme):
     page.click('#panes [data-p="foryou"]'); page.wait_for_timeout(200)
 
     roots_checks(page, scheme)
+    homes_checks(page, scheme)
     # Courses pane
     tab(page, "discover"); page.click('#panes [data-p="learn"]'); page.wait_for_timeout(300)
     check(page.locator("#courses .item").count() == 2 and "Day course" in page.inner_text("#courses") and page.locator("#feed .item:has-text('Pottery wheel day')").count() == 0, "%s: Courses pane lists courses (not in Read & listen)" % scheme)

@@ -2,9 +2,10 @@
 import { paint as paintFresh, wasSeen } from "./fresh.js";
 import { $, html, put, d, today, shortDate, safeUrl, km, kmText, ago, isoDay } from "./util.js";
 import { S, save } from "./store.js";
-import { D, emit, visible, past, isWork, isGo, isRoots, focusRegion, REGION_NAME, Q, refreshUntil, nearTrip } from "./data.js";
+import { D, emit, visible, past, isWork, isGo, isRoots, isHome, focusRegion, REGION_NAME, Q, refreshUntil, nearTrip } from "./data.js";
 import { swipeRow, say, currentTab } from "./ui.js";
 import { track, note } from "./notes.js";
+import { homeLine, homeGrid, homeTotal } from "./homescore.js";
 
 // Read & listen: what you read, watch or listen to. Things to go to (concerts, exhibitions, food) are in Go.
 export const KINDS = [["all", "Everything"], ["concert", "Music"], ["story", "Books & film"]];
@@ -32,7 +33,7 @@ export function deadline(it) {
   const s = workSub(it);
   return s === "call" || s === "grant" || s === "freelance" || s === "job" ? d(it.end) : null;
 }
-const KLABEL = { concert: "Music", release: "Music", news: "Music", exhibition: "Art", restaurant: "Food", story: "Books & film", meditation: "Meditation", work: "Work", freelance: "Freelance", bucket: "Bucket list" };
+const KLABEL = { concert: "Music", release: "Music", news: "Music", exhibition: "Art", restaurant: "Food", story: "Books & film", meditation: "Meditation", work: "Work", freelance: "Freelance", bucket: "Bucket list", home: "Home" };
 // Roots finds: a stay, something to join, or something to read, watch or listen to (`format` says which)
 const ROOTS_LABEL = { stay: "Stay", event: "Event", read: "Reading" };
 const ROOTS_FORMAT = { book: "Book", podcast: "Podcast", film: "Film", article: "Article" };
@@ -54,9 +55,9 @@ const RNAME = { nl: "Netherlands", be: "Belgium", de: "Germany", fr: "France", u
 const regionName = (r) => REGION_NAME[r] || RNAME[r] || String(r).toUpperCase();
 export function regions() {
   const list = [["all", "Anywhere"]];
-  if (S.here && D.feed && D.feed.items.some((it) => it.lat != null && visible(it) && !isRoots(it))) list.push(["here", "Near me"]);
+  if (S.here && D.feed && D.feed.items.some((it) => it.lat != null && visible(it) && !isRoots(it) && !isHome(it))) list.push(["here", "Near me"]);
   const n = {};
-  (D.feed ? D.feed.items : []).filter((it) => visible(it) && !isWork(it) && !isRoots(it) && it.region && it.region !== "all").forEach((it) => { n[it.region] = (n[it.region] || 0) + 1; });
+  (D.feed ? D.feed.items : []).filter((it) => visible(it) && !isWork(it) && !isRoots(it) && !isHome(it) && it.region && it.region !== "all").forEach((it) => { n[it.region] = (n[it.region] || 0) + 1; });
   if (n.nl) list.push(["nl", "Netherlands"]);
   Object.keys(n).filter((r) => r !== "nl").sort((a, b) => n[b] - n[a]).forEach((r) => list.push([r, regionName(r)]));
   return list;
@@ -121,7 +122,7 @@ const I = {
 export function metaLine(it) {
   const st = status(it), w = when(it);
   const label = isWork(it) ? WORK_LABEL[workSub(it)] : it.kind === "roots" ? rootsLabel(it) : it.kind === "course" ? "Course" : KLABEL[it.kind] || it.kind;
-  return html`<span class="dot k-${isWork(it) ? "w-" + workSub(it) : it.kind}" aria-hidden="true"></span><span>${label}</span>${isWork(it) && it.org ? html`<span>${it.org}</span>` : ""}${w ? html`<span>${w}</span>` : ""}${st ? html`<span class="state ${st[0]}">${st[1]}</span>` : ""}`;
+  return html`<span class="dot k-${isWork(it) ? "w-" + workSub(it) : it.kind}" aria-hidden="true"></span><span>${label}</span>${isWork(it) && it.org ? html`<span>${it.org}</span>` : ""}${w ? html`<span>${w}</span>` : ""}${st ? html`<span class="state ${st[0]}">${st[1]}</span>` : ""}${isHome(it) && it.total ? html`<span class="state home-t">${homeTotal(it)} of 5</span>` : ""}`;
 }
 export function dueHTML(it) {
   const e = isWork(it) ? deadline(it) : null;
@@ -150,14 +151,14 @@ export function reactButtons(it, labels) {
   return html`<button class="ib up${up ? " on" : ""}" data-a="up" type="button" aria-label="More like this" aria-pressed="${String(up)}">${I.up}${L("More")}</button><button class="ib down${down ? " on" : ""}" data-a="down" type="button" aria-label="Less like this" aria-pressed="${String(down)}">${I.down}${L("Less")}</button><button class="ib save${sv ? " on" : ""}" data-a="save" type="button" aria-label="${sv ? "Saved" : "Save"}" aria-pressed="${String(sv)}">${sv ? I.saveOn : I.save}${L(sv ? "Saved" : "Save")}</button><button class="ib hide" data-a="hide" type="button" aria-label="${hd ? "Unhide" : "Hide"}">${hd ? I.unhide : I.hide}${L(hd ? "Unhide" : "Hide")}</button>`;
 }
 // the kind of new find, for the "New" counts and Today's line (fresh.js)
-export const freshKind = (it) => (isWork(it) ? "lead" : isRoots(it) ? "roots" : it.kind === "concert" ? "concert" : it.kind === "bucket" ? "bucket" : it.kind === "course" ? "course"
+export const freshKind = (it) => (isWork(it) ? "lead" : isRoots(it) ? "roots" : isHome(it) ? "home" : it.kind === "concert" ? "concert" : it.kind === "bucket" ? "bucket" : it.kind === "course" ? "course"
   : ["release", "story", "news"].includes(it.kind) ? "read" : "idea");
 function itemHTML(it, big) {
   const place = placeOf(it), url = safeUrl(it.url);
   return html`<article class="item${big ? " big" : ""}" data-id="${it.id}" data-fresh="f:${it.id}" data-found="${it.found || ""}" data-fk="${freshKind(it)}"${calable(it) ? html` data-cal="1"` : ""}>
     <div class="meta">${metaLine(it)}${place ? html`<span class="m-where">${place}</span>` : ""}</div>
-    <h3><button class="open" type="button" aria-haspopup="dialog">${it.title}</button></h3>${dueHTML(it)}
-    ${it.summary ? html`<p class="clip">${it.summary}</p>` : ""}${flagsHTML(it)}${coFlag(it)}
+    <h3><button class="open" type="button" aria-haspopup="dialog">${it.title}</button></h3>${dueHTML(it)}${isHome(it) ? html`<p class="home-line">${homeLine(it)}</p>` : ""}
+    ${it.summary ? html`<p class="clip">${it.summary}</p>` : ""}${flagsHTML(it)}${coFlag(it)}${isHome(it) ? homeGrid(it) : ""}
     <div class="acts">${url ? html`<a class="go" href="${url}" target="_blank" rel="noopener">Open details</a>` : html`<span class="go"></span>`}${isWork(it) ? trackButtons(it) : reactButtons(it, false)}</div>
   </article>`;
 }
@@ -254,7 +255,7 @@ function regionMatch(it) {
   return it.region === state.region || it.region === "all";
 }
 export function drawFeed() {
-  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isGo(it) && it.kind !== "bucket" && it.kind !== "course" && !isRoots(it) && (state.showHidden || !S.hidden[it.id]) && kindMatch(it) && regionMatch(it) && textMatch(it))
+  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isGo(it) && it.kind !== "bucket" && it.kind !== "course" && !isRoots(it) && !isHome(it) && (state.showHidden || !S.hidden[it.id]) && kindMatch(it) && regionMatch(it) && textMatch(it))
     .sort((a, b) => score(b) - score(a));
   const items2 = ordered("feed", items);
   const limit = state.all ? items2.length : 12;
@@ -275,7 +276,7 @@ export function drawForYou() {
   const box = $("forYou");
   if (!box) return;
   const no = (it) => { const a = S.do["f-" + it.id]; return !!(a && a.v < 0); };
-  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isRoots(it) && !S.hidden[it.id] && !no(it) && !(S.reactions[it.id] && S.reactions[it.id].v < 0) && regionMatch(it) && textMatch(it))
+  const items = D.feed.items.filter((it) => visible(it) && !isWork(it) && !isRoots(it) && !isHome(it) && !S.hidden[it.id] && !no(it) && !(S.reactions[it.id] && S.reactions[it.id].v < 0) && regionMatch(it) && textMatch(it))
     .sort((a, b) => score(b) - score(a));
   const list = ordered("forYou", items);
   const limit = forAll ? list.length : 15;

@@ -12,8 +12,9 @@ name: Radar tasks
 #             sign-up bonuses at most weekly)
 #   courses   Wednesdays and Sundays 13:41: courses for Discover
 #   roots     Sundays 11:19: communities, regenerative land and inner work for the Roots tab
+#   homes     Saturdays 11:29: holiday homes for sale, scored by homes.py (You › Holiday homes)
 # GitHub sometimes skips scheduled runs: the hourly run then catches up a daily, Roots, finds or work run that
-# didn't happen (radar/status.json holds when each task last ran, for the app's status card too).
+# didn't happen (homes: Sat and Sun; radar/status.json holds when each task last ran, for the app's status card too).
 # A note from the phone (an issue the owner opens) starts its task right away: city, interest and bucket notes
 # run inbox; a "Check now" note (radar-check) runs watch for that one monitor; settings and Work tracker notes are applied by a script without Claude.
 # Cost: on the API key every run uses Haiku with a search allowance, a cap per run and a monthly budget
@@ -40,12 +41,13 @@ on:
     - cron: "17 11 * * 1,2,4,6" # watch
     - cron: "41 12 * * 0,3"     # courses
     - cron: "19 10 * * 0"       # roots
+    - cron: "29 10 * * 6"       # homes
   workflow_dispatch:
     inputs:
       task:
         description: Task to run
         type: choice
-        options: [daily, inbox, finds, wing, concerts, work, bucket, watch, courses, roots, apply]
+        options: [daily, inbox, finds, wing, concerts, work, bucket, watch, courses, roots, homes, apply]
         default: inbox
 permissions:
   contents: write
@@ -90,15 +92,18 @@ jobs:
             "17 11 * * 1,2,4,6") t=watch ;;
             "41 12 * * 0,3") t=courses ;;
             "19 10 * * 0") t=roots ;;
+            "29 10 * * 6") t=homes ;;
             "38 * * * *") t=inbox ;;
             *) t="$INPUT" ;;
           esac
           if [ "$t" = inbox ] && [ -z "$LABELS" ]; then
             # catch up a scheduled run GitHub skipped today (daily from 06 UTC, Roots Sun or Mon from 12, finds from 08, work Tue/Fri from 09)
             last() { python3 -c "import json,sys;print((json.load(open('radar/status.json')).get('tasks',{}).get(sys.argv[1]) or {}).get('at','')[:10])" "$1" 2>/dev/null; }
+            lastok() { python3 -c "import json,sys;t=json.load(open('radar/status.json')).get('tasks',{}).get(sys.argv[1]) or {};print(t.get('at','')[:10] if t.get('result')=='ok' else '')" "$1" 2>/dev/null; }
             today=$(date -u +%F); h=$((10#$(date -u +%H))); dow=$(date -u +%u)
             if [ "$h" -ge 6 ] && [ "$(last daily)" != "$today" ]; then t=daily
             elif [ "$h" -ge 12 ] && { [ "$dow" = 7 ] || [ "$dow" = 1 ]; } && [[ "$(last roots)" < "$(date -u -d '5 days ago' +%F)" ]]; then t=roots   # weekly: Monday is a second chance
+            elif { [ "$h" = 13 ] || [ "$h" = 19 ]; } && { [ "$dow" = 6 ] || [ "$dow" = 7 ]; } && [[ "$(lastok homes)" < "$(date -u -d '5 days ago' +%F)" ]]; then t=homes   # weekly: two tries a day, so it can't crowd out the rest
             elif [ "$h" -ge 8 ] && [ "$(last finds)" != "$today" ]; then t=finds
             elif [ "$h" -ge 9 ] && { [ "$dow" = 2 ] || [ "$dow" = 5 ]; } && [ "$(last work)" != "$today" ]; then t=work
             fi
@@ -109,7 +114,7 @@ jobs:
               echo "radar-task: $t already ran today"; t=inbox
             fi
           fi
-          case "$t" in daily|inbox|finds|wing|concerts|work|bucket|watch|courses|roots|apply) ;; *) echo "unknown task"; exit 1 ;; esac
+          case "$t" in daily|inbox|finds|wing|concerts|work|bucket|watch|courses|roots|homes|apply) ;; *) echo "unknown task"; exit 1 ;; esac
           echo "task=$t" >> "$GITHUB_OUTPUT"
           echo "radar-task: $t"
       - name: Apply settings and tracker notes

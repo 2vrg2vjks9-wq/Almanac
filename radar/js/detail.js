@@ -6,7 +6,8 @@ import { S, save } from "./store.js";
 import { track } from "./notes.js";
 import { shareButton, wireShare } from "./share.js";
 import { metaLine, dueHTML, flagsHTML, reactButtons, placeOf, calable, act, deadline, workSub, trackButtons, setTrack } from "./feed.js";
-import { isWork, emit } from "./data.js";
+import { isWork, isHome, emit } from "./data.js";
+import { homeFacts, homeScores } from "./homescore.js";
 import { trackButton, wireTrackButton } from "./companies.js";
 
 let current = null;
@@ -22,6 +23,7 @@ function body(it) {
   if (it.org) rows.push(["Organiser", it.org]);
   if (it.format) rows.push(["Format", it.format]);
   if (it.cost) rows.push(["Cost", it.cost]);
+  if (isHome(it)) rows.push(...homeFacts(it));
   if (it.why) rows.push(["Why it fits", it.why]);
   if (it.found) rows.push(["Found", d(it.found).toLocaleDateString("en-GB", { day: "numeric", month: "long" })]);
   const hasMap = it.lat != null && it.lon != null && isFinite(it.lat) && isFinite(it.lon);
@@ -37,12 +39,12 @@ function body(it) {
   return html`<div class="meta">${metaLine(it)}</div>
     <h2 class="sheet-title" id="sheetTitle">${it.title}</h2>
     ${place ? html`<div class="where">${place}</div>` : ""}${dueHTML(it)}
-    ${it.summary ? html`<p class="full">${it.summary}</p>` : ""}${flagsHTML(it)}
+    ${it.summary ? html`<p class="full">${it.summary}</p>` : ""}${flagsHTML(it)}${isHome(it) ? homeScores(it) : ""}
     ${rows.length ? html`<dl class="facts">${rows.map((r) => html`<div><dt>${r[0]}</dt><dd${r[2] ? html` class="${r[2]}"` : ""}>${r[1]}</dd></div>`)}</dl>` : ""}
     ${acts.length ? html`<div class="sheet-acts">${acts}</div>` : ""}
     <div class="react">${isWork(it) ? trackButtons(it, true) : reactButtons(it, true)}</div>
     ${isWork(it) ? html`<p class="fine tight">Interested: Radar reminds you 3 days and 1 day before the deadline.</p>` : ""}
-    ${it.gone ? html`<p class="fine tight">This page has gone offline, so Radar took it off its lists.</p>` : url ? html`<button class="linkbtn dead-link" type="button" data-a="dead">Link doesn't work</button>` : ""}`;
+    ${it.gone ? html`<p class="fine tight">${isHome(it) ? "This home was sold or taken offline, so Radar took it off its lists." : "This page has gone offline, so Radar took it off its lists."}</p>` : url ? html`<button class="linkbtn dead-link" type="button" data-a="dead">Link doesn't work</button>` : ""}`;
 }
 
 export function openItem(it) {

@@ -64,6 +64,7 @@ of signal (a count, dot or badge), add it to the audit.
   - `js/saved.js` You tab: saved items, bucket list (edit, remove, Brainstorm wishes), Following (artists and concert-alert
     bells), learned, teach (reactions and answers send by themselves 6 s after the last one, with Undo), forms
   - `js/roots.js` the Roots tab: stays, events, courses and retreats, things to read, by theme
+  - `js/homes.js` holiday homes for sale with nine scores (You); `js/homescore.js` how those look in rows and the sheet
   - `js/today.js` Today's morning brief, Act now, and the weekend card (Thursday to Sunday)
   - `js/settings.js` Settings (You › gear): status from `status.json`, notification and task switches, monthly budget
   - `js/around.js` Look around (Discover › Nearby) and the Ask Claude offer with instant research
@@ -307,6 +308,21 @@ don't touch the other apps' folders; keep copy plain, sentence case, active voic
 - **Wind behind Today** (27 Dec): the wind on Today and "Full forecast and windsurf trips" under it open `v-wind` (forecast, place
   switch, trips); "‹ Today" goes back, and the Today tab stays lit. The morning wind alert, This week and the weekend
   card are unchanged. Notes below that say "Wind tab" mean this screen.
+- **Holiday homes** (You › Holiday homes, `js/homes.js` and `js/homescore.js`; 28 Dec, the owner's wish: finds like the
+  Galicia homes, added by themselves and scored on each criterion). Feed items with kind "home" (`isHome` in data.js keeps
+  them out of Discover). **Claude records facts, `tools/homes.py` gives the scores**: price, repairs (all-in cost against the
+  budget: price x 1.09 + guide price per m² by `condition`, at most 120 m²), land, wing, surf, nature, weather, flight,
+  rental, each 1 to 5 with a reason in `scores` [{k, s, why}]; unknown = null, shown as "?" and counted as 2; `total` is the
+  geometric mean (a plain average let a €14,000 ruin tie with a usable house); `allin` in EUR. Never let a run write scores.
+  Public area data (budget, towns, agents' pages, nearest wing and surf spot, flight, rental income and rules) is in
+  `radar/homes.json`; wind, temperature, rain and swell are measured from Open-Meteo 2023–2025 in `prepare`, free, kept in
+  `interests.homes.climate` for 180 days (the log prints those figures: public places). The `homes` task (BUILTIN, Saturdays
+  11:29, second chances Sat and Sun 13 and 19 UTC, LOW (0.08, 4), not low priority, switchable, push key `watch`) does the
+  three Galician areas every week plus one other in turn. `tidy` drops doubles, and homes a run takes off (sold) go to
+  `feed.gone`. The push is written by `push_text`: at most 3 new homes with a total of 3.4 or more. idealista's rules forbid opening
+  its ad pages: runs read only its result pages, and the link check skips it (`NO_CHECK`). To add a home by hand without the
+  passphrase, put its facts (public ad only) under `starters` in homes.json and dispatch `homes`: each id goes in once, also
+  when the budget skips the search. Test: `radar/tools/test_homes.py`.
 - **New work leads:** Work opens with a "New leads" section (`#workNew`) and the Work tab shows a count. A lead is new when it was found in the last 7 days and isn't in `radar-work-seen`; leaving the Work tab (the `radar-tab` event) marks them seen. On first run, only leads from the last 3 days count as new. The brief's "new leads" link jumps to `#hNewLeads`.
 - **Windsurf trips** (Wind tab, `js/scout.js`, `trips.json`): scouts trips from the Netherlands with good wind, 14 °C or
   warmer by day and low travel costs. `trips.json` holds public destinations (coordinates, good directions, car km and
