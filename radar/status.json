@@ -347,6 +347,10 @@
    "cost": 0.064,
    "result": "ok"
   },
+  "homes": {
+   "at": "2026-12-28T20:55:08Z",
+   "result": "skipped: budget"
+  },
   "inbox": {
    "added": 0,
    "at": "2026-12-15T06:02:36Z",
@@ -378,5 +382,5 @@
    "result": "ok"
   }
  },
- "updated": "2026-12-28T16:52:42Z"
+ "updated": "2026-12-28T20:55:08Z"
 }
