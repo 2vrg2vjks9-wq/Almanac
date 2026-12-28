@@ -984,6 +984,11 @@ def homes_prepare():
     save_plain(it, feed, things, gear)
     json.dump(lst, open(os.path.join(PLAIN, "homes_before.json"), "w"), ensure_ascii=False)
     say("homes: %d in the list, %d added by hand, %d area(s) measured" % (len(lst), n, m))
+    for name, e in H.probe():
+        say("homes probe %s: hamlet %s (%s, %s), woods %s%%, sea %s km" % (name, e["hamlet"], e["lat"], e["lon"], e["woods"], e["sea"]))
+    mine = {s["id"] for s in H.load().get("starters") or []}  # hand-found ones are public in homes.json already
+    for h in [h for h in lst if h["id"] in mine]:
+        say("homes %s: %s, woods %s%%, sea %s km, total %s, %s" % (h["id"], "hamlet" if h["env"]["hamlet"] else "town only", h["env"]["woods"], h["env"]["sea"], h["total"], "".join(str(x["s"] or "?") for x in h["scores"])))
     for k, c in sorted(it["homes"]["climate"].items()):
         say("homes climate %s: %s" % (k, ", ".join("%s %s" % (x, c.get(x)) for x in ("wing", "winter", "summer", "rain", "swell"))))
 

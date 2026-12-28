@@ -5,6 +5,7 @@ import homes, task
 
 TODAY = datetime.date.today().isoformat()
 def nope(url): raise OSError("no network in tests")
+homes.time.sleep = lambda s: None
 
 # area file: complete, coordinates plausible, starters are public ads with facts only
 data = homes.load()
@@ -32,7 +33,7 @@ N = areas["galicia-north"]
 c = homes.measure(N, fake)
 assert (c["wing"], c["winter"], c["summer"], c["rain"], c["swell"]) == (182, 14, 22, 1000, 50), c  # night wind doesn't count
 it = {}
-assert homes.climate(it, fake) == len(areas) and homes.climate(it, fake) == 0, "measured once, then kept"
+assert homes.climate(it, fake) == len(areas) and homes.climate(it, fake) == 0, "measured once, then kept (also where there's no surf)"
 assert homes.climate({}, nope) == 0
 
 # the scores: same nine, 1 to 5, each with a reason
@@ -54,6 +55,22 @@ assert S(H(type="apartment", plot_m2=None))["land"] == 1 and S(H(type="plot", co
 assert S(H(lat=43.0, lon=-7.4))["wing"] < s["wing"], "far from the spot scores lower"
 assert homes.score(H(area="sicily-west", lat=37.9, lon=12.5), areas["sicily-west"], c, 60000)["scores"][4]["s"] == 1
 x = homes.score(H(), N, {}, 60000); assert x["scores"][3]["s"] is None and "not measured" in x["scores"][3]["why"] and 1 <= x["total"] <= 5
+
+# woods and sea from the map: a square wood west of the hamlet, coast 5.5 km north; unknown stays unknown
+sq = lambda a, b, c, d: [{"lat": y, "lon": x} for y, x in ((a, b), (a, d), (c, d), (c, b), (a, b))]
+def osm(url):
+    u = homes.urllib.parse.unquote_plus(url)
+    if "nominatim" in u: return [{"lat": "41.0", "lon": "-3.0"}, {"lat": "43.60", "lon": "-8.00"}]
+    if "coastline" in u: return {"elements": [{"type": "way", "geometry": [{"lat": 43.65, "lon": -8.0}, {"lat": 43.70, "lon": -8.0}]}]}
+    way = sq(43.58, -8.02, 43.62, -8.00)
+    return {"elements": [{"type": "way", "geometry": way}, {"type": "relation", "members": [{"role": "outer", "geometry": way[:3]}, {"role": "outer", "geometry": way[2:]}]}]}
+g = H(place="Hamlet", nature=3, nature_note="rural"); e = homes.surroundings(g, N, osm)
+assert e["hamlet"] and (g["lat"], g["lon"]) == (43.6, -8.0) and 45 <= e["woods"] <= 55 and 5 < e["sea"] < 6, e
+assert S(g)["nature"] == 5 and "within 1 km; rural" in g["scores"][5]["why"]
+g = H(place="Hamlet", nature=None); homes.surroundings(g, N, nope); assert g["env"]["woods"] is None and g["env"]["sea"] is None and S(g)["nature"] is None
+g = H(place=None, nature=3); homes.surroundings(g, N, osm); assert g["env"]["woods"] is None and 3.8 < g["env"]["sea"] < 4.2 and S(g)["nature"] == 3, "a town centre says nothing about woods"
+g = H(nature=4, env={"woods": 0}); assert S(g)["nature"] == 4, "an empty map never lowers what the ad says"
+assert len(homes.rings({"type": "relation", "members": [{"role": "outer", "geometry": sq(1, 1, 2, 2)}, {"role": "inner", "geometry": sq(1.2, 1.2, 1.4, 1.4)}]})) == 1
 
 # place: nonsense coordinates are looked up by town, in the right country, and never invented
 g = H(lat=10, lon=10); homes.locate(g, N, fake); assert (g["lat"], g["lon"]) == (43.66, -8.05)
@@ -80,16 +97,16 @@ top = [dict(H(id="home-1"), total=4.2), dict(H(id="home-2"), total=4.0), dict(H(
 p = homes.push_text(top, {"home-2"}); assert "[home-1]" in p and "home-2" not in p and "home-3" not in p and "4.2 of 5" in p
 assert homes.push_text(top, {"home-1", "home-2"}) == "Nothing new."
 
-# every week the main areas plus one other in turn; over a few weeks all of them
-seen = [[a["id"] for a in homes.this_run(datetime.date(2027, 1, 2) + datetime.timedelta(weeks=w))] for w in range(4)]
-assert all(sum(1 for i in w if areas[i].get("main")) == 3 and len(w) == 4 for w in seen) and {i for w in seen for i in w} == set(areas)
+# every week two main areas plus one other in turn; over a few weeks all of them
+seen = [[a["id"] for a in homes.this_run(datetime.date(2027, 1, 2) + datetime.timedelta(weeks=w))] for w in range(6)]
+assert all(sum(1 for i in w if areas[i].get("main")) == 2 and len(w) == 3 for w in seen) and {i for w in seen for i in w} == set(areas)
 
 # task.py: prepare and finish around a run, on plain test files
 tmp = tempfile.mkdtemp(); task.PLAIN = task.TMP = tmp
 put = lambda n, d: json.dump(d, open(os.path.join(tmp, n + ".json"), "w")); got = lambda n: json.load(open(os.path.join(tmp, n + ".json")))
 put("interests", {}); put("feed", {"items": [{"id": "st", "kind": "story"}]}); put("things", {"ideas": []}); put("gear", {"ads": []})
 homes.get = nope
-homes.climate.__defaults__ = (nope, None); homes.tidy.__defaults__ = (nope, None); homes.locate.__defaults__ = (nope,)
+homes.climate.__defaults__ = (nope, None); homes.tidy.__defaults__ = (nope, None); homes.locate.__defaults__ = (nope,); homes.probe.__defaults__ = (None, nope)
 task.homes_prepare()
 n0 = len(data.get("starters") or [])
 f = got("feed"); assert len([i for i in f["items"] if i["kind"] == "home"]) == n0 and len(got("homes_before")) == n0

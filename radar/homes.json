@@ -1,52 +1,533 @@
 {
-  "about": "Holiday-home search: public, generic area data (no personal data). Used by radar/tools/homes.py to score homes and by the `homes` task to know where to look. wing and surf = the spot a home in that area would use; sea = a point just offshore for the swell model. fly = hours from Amsterdam to the area (flight plus drive), winter = direct flights in winter too. rev = what an average short let there earns a year in EUR before costs (AirROI, USD converted at about 0.86 where needed). lic = open | mixed | hard (how easy it is to let a home to tourists). budget = what homes are scored against (EUR, the purchase); ask_max = the highest asking price a run may add. Every estimate is rough; wind, temperature, rain and swell are measured from Open-Meteo's 2023-2025 data by homes.py.",
-  "budget": 60000,
-  "ask_max": 80000,
-  "areas": [
-    {"id": "galicia-north", "main": true, "name": "Rías Altas, Galicia", "country": "ES", "region": "es",
-     "wing": {"name": "Valdoviño (A Frouxeira)", "lat": 43.615, "lon": -8.160}, "surf": {"name": "Pantín and Valdoviño", "lat": 43.638, "lon": -8.117}, "sea": [43.68, -8.25],
-     "fly": 4.1, "winter": false, "flyNote": "2h35 direct to Santiago in season, then about 1h30 by car",
-     "rev": 7300, "revNote": "average let in Valdoviño, AirROI; AirDNA says about twice that", "lic": "mixed", "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
-     "towns": "Valdoviño, Cedeira, Moeche, San Sadurniño, As Somozas, Cerdido, Ortigueira, Mañón, Narón",
-     "pages": ["https://inmobiliariaartemisa.com/comprar/casas?ordenar=precio_venta+ASC", "https://www.ortifin.com/comprar/casas?ordenar=precio_venta+ASC", "https://www.inmobiliariateijo.com/comprar-casas-y-pisos-en-cedeira_ta16ti1ay26.html", "https://www.idealista.com/en/venta-viviendas/a-coruna/area-de-ferrol/con-casas-de-pueblo/?ordenado-por=precios-asc"]},
-    {"id": "galicia-west", "main": true, "name": "Costa da Morte, Galicia", "country": "ES", "region": "es",
-     "wing": {"name": "Os Muíños, Ría de Camariñas", "lat": 43.100, "lon": -9.180}, "surf": {"name": "Nemiña", "lat": 43.010, "lon": -9.262}, "sea": [43.02, -9.36],
-     "fly": 3.8, "winter": false, "flyNote": "2h35 direct to Santiago in season, then about 1h10 by car",
-     "rev": 6000, "revNote": "average let in Muxía, AirROI", "lic": "mixed", "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
-     "towns": "Muxía, Camariñas, Vimianzo, Laxe, Cabana de Bergantiños, Ponteceso, Malpica, Dumbría, Cee, Carnota",
-     "pages": ["https://www.yaencontre.com/venta/casas/costa-da-morte/t-casas-rurales", "https://incostadamorte.com/comprar/solares", "https://www.idealista.com/geo/venta-viviendas/costa-de-la-muerte/con-chalets/?ordenado-por=precios-asc"]},
-    {"id": "galicia-south", "main": true, "name": "Barbanza, Galicia", "country": "ES", "region": "es",
-     "wing": {"name": "Corrubedo (A Ladeira)", "lat": 42.573, "lon": -9.050}, "surf": {"name": "As Furnas and Río Sieira", "lat": 42.640, "lon": -9.040}, "sea": [42.62, -9.16],
-     "fly": 3.6, "winter": false, "flyNote": "2h35 direct to Santiago in season, then about 1 hour by car",
-     "rev": 7000, "revNote": "average let around Porto do Son and Ribeira, AirROI", "lic": "mixed", "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
-     "towns": "Porto do Son, Ribeira, Noia, Lousame, Outes, Boiro, A Pobra do Caramiñal",
-     "pages": ["https://www.idealista.com/venta-viviendas/a-coruna/noia/con-chalets/?ordenado-por=precios-asc"]},
-    {"id": "sicily-west", "name": "Western Sicily", "country": "IT", "region": "it",
-     "wing": {"name": "Lo Stagnone", "lat": 37.870, "lon": 12.460}, "surf": null, "sea": [37.86, 12.36],
-     "fly": 4.0, "winter": true, "flyNote": "2h45 direct to Palermo, then about 1h15 by car",
-     "rev": 8330, "revNote": "average let around Marsala, AirROI", "lic": "open", "licNote": "a national CIN code and a regional registration",
-     "towns": "Marsala, Trapani, Salemi, Calatafimi, Mazara del Vallo and the €1-house towns within about an hour", "pages": []},
-    {"id": "sardinia-north", "name": "Northern Sardinia", "country": "IT", "region": "it",
-     "wing": {"name": "Porto Pollo", "lat": 41.190, "lon": 9.320}, "surf": {"name": "Rena Majori", "lat": 41.170, "lon": 9.170}, "sea": [41.24, 9.10],
-     "fly": 3.1, "winter": false, "flyNote": "2h20 direct to Olbia, mostly in summer, then about 45 minutes by car",
-     "rev": 14600, "revNote": "average let around Santa Teresa Gallura, AirROI", "lic": "open", "licNote": "a national CIN code and a regional registration",
-     "towns": "Luogosanto, Tempio Pausania, Aggius, Bortigiadas, Santa Teresa Gallura and the €1-house towns within about an hour", "pages": []},
-    {"id": "silver-coast", "name": "Silver Coast, Portugal", "country": "PT", "region": "pt",
-     "wing": {"name": "Lagoa de Óbidos", "lat": 39.400, "lon": -9.220}, "surf": {"name": "Peniche and Baleal", "lat": 39.375, "lon": -9.340}, "sea": [39.36, -9.45],
-     "fly": 3.8, "winter": true, "flyNote": "2h50 direct to Lisbon, then about 1 hour by car",
-     "rev": 11120, "revNote": "average let around Peniche, AirROI", "lic": "open", "licNote": "a short-let registration (AL) with the council",
-     "towns": "Óbidos, Caldas da Rainha, Bombarral, Cadaval, Alcobaça, Lourinhã", "pages": []}
-  ],
-  "starters": [
-    {"id": "home-moeche-labacengos", "area": "galicia-north", "title": "House with two granaries in Labacengos", "place": "Labacengos", "city": "Moeche", "lat": 43.55, "lon": -7.99, "price": 60000, "type": "house", "house_m2": 90, "plot_m2": 5700, "condition": "light", "nature": 3, "nature_note": "farmland; the ad says nothing about woods", "built": 1988, "url": "https://inmobiliariaartemisa.com/comprar/casa/A%20Coru%C3%B1a/Moeche/28637", "summary": "Two bedrooms, a kitchen, a bathroom and a well on a flat plot, with two granaries and a separate ruin. The ad says it needs renovation.", "flags": ["check it was built legally (1988)"]},
-    {"id": "home-cedeira-mestas", "area": "galicia-north", "title": "Stone house in a valley by the Mestas river", "place": "6.5 km from town", "city": "Cedeira", "lat": 43.634, "lon": -8.012, "price": 36000, "type": "house", "house_m2": 102, "plot_m2": 4914, "condition": "rebuild", "nature": 4, "nature_note": "quiet valley near a river", "url": "https://www.inmobiliariateijo.com/se-vende-casa-de-piedra-para-rehabilitar-en-cedeira_fi238579.html", "summary": "A stone house of over 100 years old on a flat plot, to restore completely. The ad says it may be enlarged by up to half.", "flags": ["for sale since June 2025"]},
-    {"id": "home-cedeira-3km", "area": "galicia-north", "title": "Large stone house with views near Cedeira", "place": "3 km from the centre", "city": "Cedeira", "lat": 43.655, "lon": -8.035, "price": 50000, "type": "house", "house_m2": 268, "plot_m2": 3706, "condition": "rebuild", "nature": 4, "nature_note": "sunny plot with views over the countryside", "url": "https://www.idealista.com/en/inmueble/111261867/", "summary": "A big stone house to restore completely, on a sunny plot with open views."},
-    {"id": "home-sansadurnino-fraga", "area": "galicia-north", "title": "Stone house in Couce da Fraga", "place": "Couce da Fraga", "city": "San Sadurniño", "lat": 43.56, "lon": -8.05, "price": 50000, "type": "house", "house_m2": 201, "plot_m2": 4743, "condition": "unknown", "nature": 3, "nature_note": "rural hamlet; surroundings not described", "url": "https://www.idealista.com/en/inmueble/110394112/", "summary": "A stone village house on a big plot. The results page doesn't say what state it is in."},
-    {"id": "home-sansadurnino-lamas", "area": "galicia-north", "title": "1944 stone house in Lamas", "place": "Lamas", "city": "San Sadurniño", "lat": 43.56, "lon": -8.05, "price": 54900, "was": 65000, "type": "house", "house_m2": 66, "plot_m2": 2000, "condition": "unknown", "nature": 3, "nature_note": "rural hamlet; surroundings not described", "built": 1944, "url": "https://www.idealista.com/en/inmueble/113251747/", "summary": "A small stone house, down from €65,000. The results page doesn't say what state it is in."},
-    {"id": "home-moeche-senra", "area": "galicia-north", "title": "Village house in Senra", "place": "Senra", "city": "Moeche", "lat": 43.55, "lon": -7.99, "price": 45000, "type": "house", "house_m2": 88, "plot_m2": 3543, "condition": "full", "nature": 3, "nature_note": "rural hamlet; surroundings not described", "url": "https://www.idealista.com/en/inmueble/101914040/", "summary": "A compact village house to renovate, on a good-sized plot."},
-    {"id": "home-cedeira-campon", "area": "galicia-north", "title": "Small stone house in Campón", "place": "Campón", "city": "Cedeira", "lat": 43.65, "lon": -8.04, "price": 22000, "type": "house", "house_m2": 72, "plot_m2": 2366, "condition": "rebuild", "nature": 3, "nature_note": "rural hamlet; surroundings not described", "url": "https://www.idealista.com/en/inmueble/112693105/", "summary": "A small stone house to restore, the cheapest way into Cedeira found so far."},
-    {"id": "home-cedeira-sanroman", "area": "galicia-north", "title": "Stone house in San Román", "place": "San Román", "city": "Cedeira", "lat": 43.65, "lon": -8.04, "price": 53000, "type": "house", "house_m2": 190, "plot_m2": 1500, "condition": "full", "nature": 3, "nature_note": "rural parish; surroundings not described", "url": "https://inmobiliariaartemisa.com/comprar/casa/A%20Coru%C3%B1a/Cedeira/22678", "summary": "A roomy stone house to renovate, on a smaller plot."},
-    {"id": "home-somozas-cabalar", "area": "galicia-north", "title": "House to restore in Cabalar", "place": "Cabalar", "city": "As Somozas", "lat": 43.53, "lon": -7.93, "price": 34800, "type": "house", "house_m2": 141, "plot_m2": 2700, "condition": "rebuild", "nature": 3, "nature_note": "rural hamlet; surroundings not described", "url": "https://www.idealista.com/en/inmueble/32199993/", "summary": "An inland house to restore, with room for a garden."},
-    {"id": "home-sansadurnino-bouzamaior", "area": "galicia-north", "title": "Stone house with granary in Bouzamaior", "place": "Bouzamaior", "city": "San Sadurniño", "lat": 43.56, "lon": -8.05, "price": 14000, "type": "house", "house_m2": 110, "plot_m2": 5000, "condition": "rebuild", "nature": 3, "nature_note": "rural hamlet; surroundings not described", "url": "https://www.idealista.com/en/inmueble/112098392/", "summary": "The cheapest of the lot: a stone village house to restore on a big plot, with a granary."}
-  ]
+ "about": "Holiday-home search: public, generic area data (no personal data). Used by radar/tools/homes.py to score homes and by the `homes` task to know where to look. wing and surf = the spot a home in that area would use; sea = a point just offshore for the swell model. fly = hours from Amsterdam to the area (flight plus drive), winter = direct flights in winter too. rev = what an average short let there earns a year in EUR before costs (AirROI, USD converted at about 0.86 where needed). lic = open | mixed | hard (how easy it is to let a home to tourists). budget = what homes are scored against (EUR, the purchase); ask_max = the highest asking price a run may add. Every estimate is rough; wind, temperature, rain and swell are measured from Open-Meteo's 2023-2025 data by homes.py.",
+ "budget": 60000,
+ "ask_max": 80000,
+ "areas": [
+  {
+   "id": "galicia-north",
+   "main": true,
+   "name": "Rías Altas, Galicia",
+   "country": "ES",
+   "region": "es",
+   "wing": {
+    "name": "Valdoviño (A Frouxeira)",
+    "lat": 43.615,
+    "lon": -8.16
+   },
+   "surf": {
+    "name": "Pantín and Valdoviño",
+    "lat": 43.638,
+    "lon": -8.117
+   },
+   "sea": [
+    43.68,
+    -8.25
+   ],
+   "fly": 4.1,
+   "winter": false,
+   "flyNote": "2h35 direct to Santiago in season, then about 1h30 by car",
+   "rev": 7300,
+   "revNote": "average let in Valdoviño, AirROI; AirDNA says about twice that",
+   "lic": "mixed",
+   "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
+   "towns": "Valdoviño, Cedeira, Moeche, San Sadurniño, As Somozas, Cerdido, Ortigueira, Mañón, Narón, Cabanas",
+   "pages": [
+    "https://inmobiliariaartemisa.com/comprar/casas?ordenar=precio_venta+ASC",
+    "https://www.ortifin.com/comprar/casas?ordenar=precio_venta+ASC",
+    "https://www.inmobiliariateijo.com/comprar-casas-y-pisos-en-cedeira_ta16ti1ay26.html",
+    "https://www.idealista.com/en/venta-viviendas/a-coruna/area-de-ferrol/con-casas-de-pueblo/?ordenado-por=precios-asc",
+    "https://www.yaencontre.com/venta/casas/cedeira/e-baratos",
+    "https://www.idealista.com/venta-viviendas/a-coruna/ortegal/con-casas-de-pueblo/"
+   ]
+  },
+  {
+   "id": "galicia-west",
+   "main": true,
+   "name": "Costa da Morte, Galicia",
+   "country": "ES",
+   "region": "es",
+   "wing": {
+    "name": "Os Muíños, Ría de Camariñas",
+    "lat": 43.1,
+    "lon": -9.18
+   },
+   "surf": {
+    "name": "Nemiña",
+    "lat": 43.01,
+    "lon": -9.262
+   },
+   "sea": [
+    43.02,
+    -9.36
+   ],
+   "fly": 3.8,
+   "winter": false,
+   "flyNote": "2h35 direct to Santiago in season, then about 1h10 by car",
+   "rev": 6000,
+   "revNote": "average let in Muxía, AirROI",
+   "lic": "mixed",
+   "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
+   "towns": "Muxía, Camariñas, Vimianzo, Laxe, Cabana de Bergantiños, Ponteceso, Malpica, Dumbría, Cee, Carnota",
+   "pages": [
+    "https://www.yaencontre.com/venta/casas/costa-da-morte/t-casas-rurales",
+    "https://incostadamorte.com/comprar/solares",
+    "https://www.idealista.com/geo/venta-viviendas/costa-de-la-muerte/con-chalets/?ordenado-por=precios-asc"
+   ]
+  },
+  {
+   "id": "galicia-south",
+   "main": true,
+   "name": "Barbanza, Galicia",
+   "country": "ES",
+   "region": "es",
+   "wing": {
+    "name": "Corrubedo (A Ladeira)",
+    "lat": 42.573,
+    "lon": -9.05
+   },
+   "surf": {
+    "name": "As Furnas and Río Sieira",
+    "lat": 42.64,
+    "lon": -9.04
+   },
+   "sea": [
+    42.62,
+    -9.16
+   ],
+   "fly": 3.6,
+   "winter": false,
+   "flyNote": "2h35 direct to Santiago in season, then about 1 hour by car",
+   "rev": 7000,
+   "revNote": "average let around Porto do Son and Ribeira, AirROI",
+   "lic": "mixed",
+   "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
+   "towns": "Porto do Son, Ribeira, Noia, Lousame, Outes, Boiro, A Pobra do Caramiñal",
+   "pages": [
+    "https://www.idealista.com/venta-viviendas/a-coruna/noia/con-chalets/?ordenado-por=precios-asc"
+   ]
+  },
+  {
+   "id": "galicia-east",
+   "main": true,
+   "name": "A Mariña, Galicia",
+   "country": "ES",
+   "region": "es",
+   "wing": {
+    "name": "Ría de Viveiro (Covas)",
+    "lat": 43.676,
+    "lon": -7.605
+   },
+   "surf": {
+    "name": "Esteiro",
+    "lat": 43.706,
+    "lon": -7.566
+   },
+   "sea": [
+    43.77,
+    -7.6
+   ],
+   "fly": 4.8,
+   "winter": false,
+   "flyNote": "2h35 direct to Santiago in season, then about 2h10 by car",
+   "rev": 7500,
+   "revNote": "half of what AirDNA says for Viveiro, because AirROI comes out at about half along this coast",
+   "lic": "mixed",
+   "licNote": "allowed after a declaration to the region, if the municipality's plan permits it",
+   "towns": "Viveiro, O Vicedo, Xove, Cervo, Foz, Alfoz, O Valadouro, Ourol",
+   "pages": [
+    "https://www.idealista.com/en/venta-viviendas/viveiro-lugo/con-casas-de-pueblo/",
+    "https://www.idealista.com/venta-viviendas/lugo/a-marina/con-casas-de-pueblo,garaje/?ordenado-por=rebajas-desc",
+    "https://www.inmobiliariamarxove.com/"
+   ]
+  },
+  {
+   "id": "sicily-west",
+   "name": "Western Sicily",
+   "country": "IT",
+   "region": "it",
+   "wing": {
+    "name": "Lo Stagnone",
+    "lat": 37.87,
+    "lon": 12.46
+   },
+   "surf": null,
+   "sea": [
+    37.86,
+    12.36
+   ],
+   "fly": 4.0,
+   "winter": true,
+   "flyNote": "2h45 direct to Palermo, then about 1h15 by car",
+   "rev": 8330,
+   "revNote": "average let around Marsala, AirROI",
+   "lic": "open",
+   "licNote": "a national CIN code and a regional registration",
+   "towns": "Marsala, Trapani, Salemi, Calatafimi, Mazara del Vallo and the €1-house towns within about an hour",
+   "pages": []
+  },
+  {
+   "id": "sardinia-north",
+   "name": "Northern Sardinia",
+   "country": "IT",
+   "region": "it",
+   "wing": {
+    "name": "Porto Pollo",
+    "lat": 41.19,
+    "lon": 9.32
+   },
+   "surf": {
+    "name": "Rena Majori",
+    "lat": 41.17,
+    "lon": 9.17
+   },
+   "sea": [
+    41.24,
+    9.1
+   ],
+   "fly": 3.1,
+   "winter": false,
+   "flyNote": "2h20 direct to Olbia, mostly in summer, then about 45 minutes by car",
+   "rev": 14600,
+   "revNote": "average let around Santa Teresa Gallura, AirROI",
+   "lic": "open",
+   "licNote": "a national CIN code and a regional registration",
+   "towns": "Luogosanto, Tempio Pausania, Aggius, Bortigiadas, Santa Teresa Gallura and the €1-house towns within about an hour",
+   "pages": []
+  },
+  {
+   "id": "silver-coast",
+   "name": "Silver Coast, Portugal",
+   "country": "PT",
+   "region": "pt",
+   "wing": {
+    "name": "Lagoa de Óbidos",
+    "lat": 39.4,
+    "lon": -9.22
+   },
+   "surf": {
+    "name": "Peniche and Baleal",
+    "lat": 39.375,
+    "lon": -9.34
+   },
+   "sea": [
+    39.36,
+    -9.45
+   ],
+   "fly": 3.8,
+   "winter": true,
+   "flyNote": "2h50 direct to Lisbon, then about 1 hour by car",
+   "rev": 11120,
+   "revNote": "average let around Peniche, AirROI",
+   "lic": "open",
+   "licNote": "a short-let registration (AL) with the council",
+   "towns": "Óbidos, Caldas da Rainha, Bombarral, Cadaval, Alcobaça, Lourinhã",
+   "pages": []
+  }
+ ],
+ "starters": [
+  {
+   "id": "home-moeche-labacengos",
+   "area": "galicia-north",
+   "title": "House with two granaries in Labacengos",
+   "place": "Labacengos",
+   "city": "Moeche",
+   "lat": 43.55,
+   "lon": -7.99,
+   "price": 60000,
+   "type": "house",
+   "house_m2": 90,
+   "plot_m2": 5700,
+   "condition": "light",
+   "nature": 3,
+   "nature_note": "farmland; the ad says nothing about woods",
+   "built": 1988,
+   "url": "https://inmobiliariaartemisa.com/comprar/casa/A%20Coru%C3%B1a/Moeche/28637",
+   "summary": "Two bedrooms, a kitchen, a bathroom and a well on a flat plot, with two granaries and a separate ruin. The ad says it needs renovation.",
+   "flags": [
+    "check it was built legally (1988)"
+   ]
+  },
+  {
+   "id": "home-cedeira-mestas",
+   "area": "galicia-north",
+   "title": "Stone house in a valley by the Mestas river",
+   "place": "",
+   "city": "Cedeira",
+   "lat": 43.634,
+   "lon": -8.012,
+   "price": 36000,
+   "type": "house",
+   "house_m2": 102,
+   "plot_m2": 4914,
+   "condition": "rebuild",
+   "nature": 4,
+   "nature_note": "quiet valley near a river",
+   "url": "https://www.inmobiliariateijo.com/se-vende-casa-de-piedra-para-rehabilitar-en-cedeira_fi238579.html",
+   "summary": "A stone house of over 100 years old on a flat plot, to restore completely. The ad says it may be enlarged by up to half.",
+   "flags": [
+    "for sale since June 2025"
+   ],
+   "exact": true
+  },
+  {
+   "id": "home-cedeira-3km",
+   "area": "galicia-north",
+   "title": "Large stone house with views near Cedeira",
+   "place": "",
+   "city": "Cedeira",
+   "lat": 43.655,
+   "lon": -8.035,
+   "price": 50000,
+   "type": "house",
+   "house_m2": 268,
+   "plot_m2": 3706,
+   "condition": "rebuild",
+   "nature": 4,
+   "nature_note": "sunny plot with views over the countryside",
+   "url": "https://www.idealista.com/en/inmueble/111261867/",
+   "summary": "A big stone house to restore completely, on a sunny plot with open views."
+  },
+  {
+   "id": "home-sansadurnino-fraga",
+   "area": "galicia-north",
+   "title": "Stone house in Couce da Fraga",
+   "place": "Couce da Fraga",
+   "city": "San Sadurniño",
+   "lat": 43.56,
+   "lon": -8.05,
+   "price": 50000,
+   "type": "house",
+   "house_m2": 201,
+   "plot_m2": 4743,
+   "condition": "unknown",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "url": "https://www.idealista.com/en/inmueble/110394112/",
+   "summary": "A stone village house on a big plot. The results page doesn't say what state it is in."
+  },
+  {
+   "id": "home-sansadurnino-lamas",
+   "area": "galicia-north",
+   "title": "1944 stone house in Lamas",
+   "place": "Lamas",
+   "city": "San Sadurniño",
+   "lat": 43.56,
+   "lon": -8.05,
+   "price": 54900,
+   "was": 65000,
+   "type": "house",
+   "house_m2": 66,
+   "plot_m2": 2000,
+   "condition": "unknown",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "built": 1944,
+   "url": "https://www.idealista.com/en/inmueble/113251747/",
+   "summary": "A small stone house, down from €65,000. The results page doesn't say what state it is in."
+  },
+  {
+   "id": "home-moeche-senra",
+   "area": "galicia-north",
+   "title": "Village house in Senra",
+   "place": "Senra",
+   "city": "Moeche",
+   "lat": 43.55,
+   "lon": -7.99,
+   "price": 45000,
+   "type": "house",
+   "house_m2": 88,
+   "plot_m2": 3543,
+   "condition": "full",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "url": "https://www.idealista.com/en/inmueble/101914040/",
+   "summary": "A compact village house to renovate, on a good-sized plot."
+  },
+  {
+   "id": "home-cedeira-campon",
+   "area": "galicia-north",
+   "title": "Small stone house in Campón",
+   "place": "Campón",
+   "city": "Cedeira",
+   "lat": 43.65,
+   "lon": -8.04,
+   "price": 22000,
+   "type": "house",
+   "house_m2": 72,
+   "plot_m2": 2366,
+   "condition": "rebuild",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "url": "https://www.idealista.com/en/inmueble/112693105/",
+   "summary": "A small stone house to restore, the cheapest way into Cedeira found so far."
+  },
+  {
+   "id": "home-cedeira-sanroman",
+   "area": "galicia-north",
+   "title": "Stone house in San Román",
+   "place": "San Román",
+   "city": "Cedeira",
+   "lat": 43.65,
+   "lon": -8.04,
+   "price": 53000,
+   "type": "house",
+   "house_m2": 190,
+   "plot_m2": 1500,
+   "condition": "full",
+   "nature": 3,
+   "nature_note": "rural parish; surroundings not described",
+   "url": "https://inmobiliariaartemisa.com/comprar/casa/A%20Coru%C3%B1a/Cedeira/22678",
+   "summary": "A roomy stone house to renovate, on a smaller plot."
+  },
+  {
+   "id": "home-somozas-cabalar",
+   "area": "galicia-north",
+   "title": "House to restore in Cabalar",
+   "place": "Cabalar",
+   "city": "As Somozas",
+   "lat": 43.53,
+   "lon": -7.93,
+   "price": 34800,
+   "type": "house",
+   "house_m2": 141,
+   "plot_m2": 2700,
+   "condition": "rebuild",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "url": "https://www.idealista.com/en/inmueble/32199993/",
+   "summary": "An inland house to restore, with room for a garden."
+  },
+  {
+   "id": "home-sansadurnino-bouzamaior",
+   "area": "galicia-north",
+   "title": "Stone house with granary in Bouzamaior",
+   "place": "Bouzamaior",
+   "city": "San Sadurniño",
+   "lat": 43.56,
+   "lon": -8.05,
+   "price": 14000,
+   "type": "house",
+   "house_m2": 110,
+   "plot_m2": 5000,
+   "condition": "rebuild",
+   "nature": 3,
+   "nature_note": "rural hamlet; surroundings not described",
+   "url": "https://www.idealista.com/en/inmueble/112098392/",
+   "summary": "The cheapest of the lot: a stone village house to restore on a big plot, with a granary."
+  }
+ ],
+ "probe": [
+  {
+   "name": "cabanas-iris",
+   "area": "galicia-north",
+   "place": "Irís",
+   "city": "Cabanas",
+   "lat": 43.42,
+   "lon": -8.13
+  },
+  {
+   "name": "viveiro-chavin",
+   "area": "galicia-east",
+   "place": "Chavín",
+   "city": "Viveiro",
+   "lat": 43.62,
+   "lon": -7.59
+  },
+  {
+   "name": "viveiro-outeiro",
+   "area": "galicia-east",
+   "place": "Outeiro, Chavín",
+   "city": "Viveiro",
+   "lat": 43.62,
+   "lon": -7.59
+  },
+  {
+   "name": "viveiro-xunqueira",
+   "area": "galicia-east",
+   "place": "Xunqueira",
+   "city": "Viveiro",
+   "lat": 43.65,
+   "lon": -7.59
+  },
+  {
+   "name": "viveiro-monteiros",
+   "area": "galicia-east",
+   "place": "Monteiros",
+   "city": "Viveiro",
+   "lat": 43.65,
+   "lon": -7.59
+  },
+  {
+   "name": "cervo-espineirido",
+   "area": "galicia-east",
+   "place": "Espiñeirido",
+   "city": "Cervo",
+   "lat": 43.67,
+   "lon": -7.41
+  },
+  {
+   "name": "vimianzo-bribes",
+   "area": "galicia-west",
+   "place": "Bribes",
+   "city": "Vimianzo",
+   "lat": 43.11,
+   "lon": -9.03
+  },
+  {
+   "name": "ortigueira-vilarnovo",
+   "area": "galicia-north",
+   "place": "Vilarnovo",
+   "city": "Ortigueira",
+   "lat": 43.68,
+   "lon": -7.85
+  },
+  {
+   "name": "ortigueira-biduido",
+   "area": "galicia-north",
+   "place": "Biduído",
+   "city": "Ortigueira",
+   "lat": 43.68,
+   "lon": -7.85
+  },
+  {
+   "name": "ortigueira-clara",
+   "area": "galicia-north",
+   "place": "A Clara",
+   "city": "Ortigueira",
+   "lat": 43.68,
+   "lon": -7.85
+  },
+  {
+   "name": "ortigueira-murovasco",
+   "area": "galicia-north",
+   "place": "As Neves",
+   "city": "Ortigueira",
+   "lat": 43.6,
+   "lon": -7.85
+  },
+  {
+   "name": "ortigueira-pousadoiro",
+   "area": "galicia-north",
+   "place": "Pousadoiro",
+   "city": "Ortigueira",
+   "lat": 43.68,
+   "lon": -7.85
+  },
+  {
+   "name": "ortigueira-pol",
+   "area": "galicia-north",
+   "place": "Senra",
+   "city": "Ortigueira",
+   "lat": 43.68,
+   "lon": -7.85
+  },
+  {
+   "name": "alfoz-reirado",
+   "area": "galicia-east",
+   "place": "O Reirado",
+   "city": "Alfoz",
+   "lat": 43.52,
+   "lon": -7.42
+  }
+ ]
 }

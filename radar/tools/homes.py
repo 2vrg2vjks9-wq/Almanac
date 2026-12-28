@@ -4,8 +4,8 @@ Claude only records facts (price, m2, plot, condition, surroundings); this modul
 from 1 to 5, with a reason each, so homes stay comparable and a run can't talk a house up. Facts about an area (nearest
 wingfoil and surf spot, flight, rental income and rules) come from the public radar/homes.json; wind, temperature, rain
 and swell are measured from Open-Meteo's free historical data for 2023-2025 and kept in interests.homes.climate for
-half a year. No Claude, no cost. Test: python3 radar/tools/test_homes.py"""
-import datetime, json, math, os, urllib.parse, urllib.request
+half a year; woods within 1 km and the distance to the sea are measured per home from OpenStreetMap. No Claude, no cost. Test: python3 radar/tools/test_homes.py"""
+import datetime, json, math, os, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AREAS_FILE = os.path.join(HERE, "homes.json")
@@ -77,6 +77,8 @@ def measure(area, fetch=get):
     out = {"at": datetime.date.today().isoformat(), "wing": round(good / max(1, len(days)) * 365),
            "winter": round(sum(warm["winter"]) / len(warm["winter"])), "summer": round(sum(warm["summer"]) / len(warm["summer"])),
            "rain": round(sum(x or 0 for x in d["daily"]["precipitation_sum"]) / 3)}
+    if not area["surf"]:
+        return out
     try:
         m = fetch("https://marine-api.open-meteo.com/v1/marine?latitude=%s&longitude=%s&%s&daily=swell_wave_height_max,"
                   "swell_wave_period_max" % (area["sea"][0], area["sea"][1], span))["daily"]
@@ -95,7 +97,7 @@ def climate(it, fetch=get, areas=None):
     n = 0
     for a in areas or load()["areas"]:
         c = box.get(a["id"])
-        if isinstance(c, dict) and str(c.get("at", "")) >= cut and "swell" in c:
+        if isinstance(c, dict) and str(c.get("at", "")) >= cut and ("swell" in c or not a["surf"]):
             continue
         try:
             box[a["id"]] = measure(a, fetch)
@@ -126,6 +128,91 @@ def locate(h, area, fetch=get):
                 return
     except Exception:
         pass
+
+
+# --- Woods and sea around a home, from OpenStreetMap (28 Dec: "in or near forests and close to the sea") -----------
+OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+WOODS_KM, SEA_KM = 1.0, 20
+AT_MOST = 20  # homes measured per run (free servers: one request at a time, with a pause)
+
+
+def overpass(q, fetch=get):
+    for host in OVERPASS:
+        try:
+            return fetch(host + "?data=" + urllib.parse.quote(q)).get("elements") or []
+        except Exception:
+            time.sleep(2 if fetch is get else 0)
+    raise OSError("overpass")
+
+
+def rings(el):
+    """Closed outlines [(lat, lon), ...] of a wood: the way itself, or a relation's outer ways joined end to end."""
+    if el.get("type") == "way":
+        parts = [[(p["lat"], p["lon"]) for p in el.get("geometry") or []]]
+    else:
+        parts = [[(p["lat"], p["lon"]) for p in m.get("geometry") or []] for m in el.get("members") or [] if m.get("role") != "inner"]
+    parts, out = [p for p in parts if len(p) > 1], []
+    while parts:
+        r = parts.pop()
+        grew = True
+        while r[0] != r[-1] and grew:
+            grew = False
+            for i, p in enumerate(parts):
+                if p[0] == r[-1] or p[-1] == r[-1]:
+                    r = r + (p if p[0] == r[-1] else p[::-1])[1:]
+                    parts.pop(i); grew = True
+                    break
+        if r[0] == r[-1] and len(r) > 3:
+            out.append(r)
+    return out
+
+
+def inside(la, lo, ring):
+    hit = False
+    for (a, b), (c, d) in zip(ring, ring[1:]):
+        if (a > la) != (c > la) and lo < (d - b) * (la - a) / (c - a) + b:
+            hit = not hit
+    return hit
+
+
+def surroundings(h, area, fetch=get):
+    """h.env = {at, hamlet, woods (% of the land within 1 km, None = not known), sea (km, None = not known)}. The hamlet is
+    looked up by name near the town; when only the town is known the woods stay unknown, because they say nothing there."""
+    e = {"at": datetime.date.today().isoformat(), "hamlet": False, "woods": None, "sea": None}
+    h["env"] = e
+    if h.get("lat") is None:
+        return e
+    pause = lambda: time.sleep(1.2 if fetch is get else 0)
+    if h.get("place"):
+        try:
+            q = urllib.parse.urlencode({"q": "%s, %s" % (h["place"], h.get("city") or ""), "format": "json", "limit": 5, "countrycodes": area["country"].lower()})
+            for x in fetch("https://nominatim.openstreetmap.org/search?" + q):
+                la, lo = float(x["lat"]), float(x["lon"])
+                if km(la, lo, h["lat"], h["lon"]) <= 14:
+                    h["lat"], h["lon"], e["hamlet"] = round(la, 4), round(lo, 4), True
+                    break
+        except Exception:
+            pass
+        pause()
+    at = "%.4f,%.4f" % (h["lat"], h["lon"])
+    if e["hamlet"] or h.get("exact"):
+        try:
+            near = "(around:%d,%s);" % (WOODS_KM * 1000, at)
+            els = overpass('[out:json][timeout:60];(way["landuse"="forest"]%s way["natural"="wood"]%s relation["landuse"="forest"]%s relation["natural"="wood"]%s);out geom;' % (near, near, near, near), fetch)
+            woods = [r for el in els for r in rings(el)]
+            grid = [(h["lat"] + y * WOODS_KM / 10 / 111.2, h["lon"] + x * WOODS_KM / 10 / (111.2 * math.cos(math.radians(h["lat"])))) for x in range(-10, 11) for y in range(-10, 11) if x * x + y * y <= 100]
+            e["woods"] = round(100 * sum(1 for p in grid if any(inside(p[0], p[1], r) for r in woods)) / len(grid))
+        except Exception:
+            pass
+        pause()
+    try:
+        els = overpass('[out:json][timeout:60];way["natural"="coastline"](around:%d,%s);out geom;' % (SEA_KM * 1000, at), fetch)
+        pts = [km(h["lat"], h["lon"], p["lat"], p["lon"]) for el in els for p in el.get("geometry") or []]
+        e["sea"] = round(min(pts), 1) if pts else SEA_KM
+    except Exception:
+        pass
+    pause()
+    return e
 
 
 # --- The nine scores ---------------------------------------------------------------------------------------------
@@ -173,9 +260,15 @@ def score(h, area, clim, budget):
         d = near(area["surf"])
         out["surf"] = (by_distance(step(c["swell"], (70, 50, 35, 20)), d), "%s, good swell on %d%% of days" % (where(area["surf"], d), c["swell"])) if c.get("swell") is not None else (None, where(area["surf"], d) + ", swell not measured yet")
 
-    n = h.get("nature")
+    # nature: what the ad says, or the woods on the map when those say more
+    n = int(h["nature"]) if h.get("nature") in (1, 2, 3, 4, 5) else None
     note = str(h.get("nature_note") or "").strip()[:120]
-    out["nature"] = (int(n), note or "from the ad") if n in (1, 2, 3, 4, 5) else (None, "surroundings not described")
+    woods = (h.get("env") or {}).get("woods")
+    if woods is not None:
+        mapped = 5 if woods >= 45 else 4 if woods >= 20 else 3 if woods >= 8 else 2
+        out["nature"] = (max(n or 0, mapped), "woods on %d%% of the land within 1 km" % woods + ("; " + note if note else ""))
+    else:
+        out["nature"] = (n, note or "from the ad") if n else (None, "surroundings not described")
 
     if c.get("winter") is not None and c.get("summer") is not None:
         win = step(c["winter"], (18, 16, 14, 11))
@@ -240,11 +333,14 @@ def tidy(it, feed, fetch=get, before=None):
             keep.append(x)
         elif x.get("id") and x.get("title") and x.get("area") in areas and num(x.get("price")) and not any(same(x, y) for y in homes):
             homes.append(x)
+    left = AT_MOST
     for h in homes:
         a = areas[h["area"]]
         h["region"] = a["region"]
         h["found"] = str(h.get("found") or today)[:10]
         locate(h, a, fetch)
+        if left and (h.get("env") or {}).get("sea") is None:
+            surroundings(h, a, fetch); left -= 1
         score(h, a, clim.get(a["id"]), data["budget"])
     homes.sort(key=lambda h: -h["total"])
     feed["items"] = keep + homes[:KEEP]
@@ -265,8 +361,20 @@ def push_text(homes, before_ids):
 
 
 def this_run(day=None):
-    """The main areas every week, plus one other area in turn."""
+    """Two main areas a week (so each comes round every other week) plus one other area in turn."""
     a = load()["areas"]
-    rest = [x for x in a if not x.get("main")]
-    week = (day or datetime.date.today()).isocalendar()[1]
-    return [x for x in a if x.get("main")] + ([rest[week % len(rest)]] if rest else [])
+    main, rest = [x for x in a if x.get("main")], [x for x in a if not x.get("main")]
+    week = (day or datetime.date.today()).toordinal() // 7
+    return main[week % 2::2] + ([rest[week % len(rest)]] if rest else [])
+
+
+def probe(data=None, fetch=get):
+    """Measure the places under `probe` in homes.json before adding a home by hand: [(name, env)]. They're public place
+    names from public ads, so the run's log may show them."""
+    data = data or load()
+    areas = {a["id"]: a for a in data["areas"]}
+    out = []
+    for p in (data.get("probe") or [])[:AT_MOST]:
+        h = dict(p)
+        out.append((p.get("name") or p.get("place"), dict(surroundings(h, areas[p["area"]], fetch), lat=h["lat"], lon=h["lon"])))
+    return out

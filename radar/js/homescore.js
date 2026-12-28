@@ -13,8 +13,10 @@ const scoresOf = (it) => ORDER.map((k) => (Array.isArray(it.scores) ? it.scores 
 const tone = (s) => (s == null ? "none" : s >= 4 ? "hi" : s === 3 ? "mid" : "lo");
 export const homeTotal = (it) => (+it.total || 0).toFixed(1);
 
+// "sea 4 km" from the map; Radar looks 20 km around
+const seaOf = (it) => { const s = it.env && it.env.sea; return typeof s !== "number" ? "" : "sea\u00a0" + (s >= 20 ? "over\u00a020" : s < 1 ? "under\u00a01" : String(Math.round(s))) + "\u00a0km"; };
 // "€60,000 · 90 m² house · 5,700 m² land"
-export const homeLine = (it) => [eur(it.price) + (it.was > it.price ? " (was\u00a0" + eur(it.was) + ")" : ""), it.house_m2 ? m2(it.house_m2) + (it.type === "apartment" ? "\u00a0apartment" : "\u00a0house") : "", it.plot_m2 ? m2(it.plot_m2) + "\u00a0land" : ""].filter(Boolean).join(" · ");
+export const homeLine = (it) => [eur(it.price) + (it.was > it.price ? " (was\u00a0" + eur(it.was) + ")" : ""), it.house_m2 ? m2(it.house_m2) + (it.type === "apartment" ? "\u00a0apartment" : "\u00a0house") : "", it.plot_m2 ? m2(it.plot_m2) + "\u00a0land" : "", seaOf(it)].filter(Boolean).join(" · ");
 
 export function homeGrid(it) {
   return html`<ul class="hs" aria-label="Scores from 1 to 5">${scoresOf(it).map((x) => html`<li class="${tone(x.s)}"><span>${LABEL[x.k]}</span><b>${x.s == null ? "?" : String(x.s)}</b><i aria-hidden="true"><u style="width:${String((x.s || 0) * 20)}%"></u></i></li>`)}</ul>`;
@@ -25,6 +27,7 @@ export function homeFacts(it) {
   const rows = [["Price", homeLine(it).split(" · ")[0]]];
   if (it.house_m2) rows.push(["House", m2(it.house_m2) + (it.built ? ", built " + it.built : "")]);
   if (it.plot_m2) rows.push(["Land", m2(it.plot_m2)]);
+  if (seaOf(it)) rows.push(["Sea", seaOf(it).replace("sea\u00a0", "") + (it.env.hamlet ? " from the hamlet" : " from the town") + ", in a straight line"]);
   if (it.condition) rows.push(["Condition", CONDITION[it.condition] || CONDITION.unknown]);
   if (it.allin) rows.push(["All in", "Roughly " + eur(it.allin) + " with buying costs and repairs (a guide-price estimate)"]);
   return rows;

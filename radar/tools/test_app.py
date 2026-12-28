@@ -96,7 +96,7 @@ def fixtures():
         it(id="roots-past", kind="roots", sub="event", cat="inner", title="Last week's circle", city="Den Haag", start=DAY(-6)),
         it(id="roots-sit", kind="roots", sub="event", cat="inner", title="Weekly evening sit", city="Den Haag", when="Every Wednesday evening"),
         it(id="roots-pod", kind="roots", sub="read", cat="inner", format="podcast", title="Old stories, retold", org="Test Show", region="all", fit=4),
-        home("home-best", "Granary house near the lagoon", 3.4, [3, 3, 5, 4, 5, 3, 4, 3, 2], city="Moeche", price=60000, house_m2=90, plot_m2=5700, condition="light", allin=92000, built=1988,
+        home("home-best", "Granary house near the lagoon", 3.4, [3, 3, 5, 4, 5, 3, 4, 3, 2], city="Moeche", price=60000, house_m2=90, plot_m2=5700, condition="light", allin=92000, built=1988, env={"woods": 40, "sea": 8.4, "hamlet": True},
              summary="Two bedrooms <b>and</b> a well.", flags=["check it was built legally"], found=DAY(0)),
         home("home-ruin", "Stone ruin in a valley", 3.1, [5, 1, 4, 4, 5, None, 4, 3, 2], city="Cedeira", price=36000, was=42000, house_m2=102, plot_m2=4914, condition="rebuild", allin=167000, found=DAY(-1)),
         home("home-flat", "Flat by the harbour", 2.6, [4, 5, 1, 4, 4, 1, 4, 3, 2], city="Cedeira", price=55000, type="apartment", house_m2=60, condition="ready"),
@@ -1210,7 +1210,7 @@ def homes_checks(page, scheme):
     rows = page.locator("#homes .item")
     check(rows.locator("h3").all_inner_texts()[:3] == ["Granary house near the lagoon", "Stone ruin in a valley", "Flat by the harbour"] and rows.count() == 6, "%s: homes go best first, six at a time" % scheme)
     first = rows.first.inner_text().replace("\u00a0", " ")
-    check("€60,000 · 90 m² house · 5,700 m² land" in first and "3.4 of 5" in first and "Moeche" in first, "%s: a home shows price, sizes, place and total" % scheme)
+    check("€60,000 · 90 m² house · 5,700 m² land · sea 8 km" in first and "3.4 of 5" in first and "Moeche" in first, "%s: a home shows price, sizes, place and total" % scheme)
     check(rows.first.locator(".hs li").evaluate_all("els => els.map((e) => e.innerText.replace(/\\s+/g, ' ').trim())") == ["Price 3", "Repairs 3", "Land 5", "Wingfoil 4", "Surf 5", "Nature 3", "Weather 4", "Flight 3", "Rental 2"], "%s: all nine scores show in the row" % scheme)
     ruin = page.locator('#homes .item:has-text("Stone ruin")')
     check("Nature ?" in " ".join(ruin.locator(".hs").inner_text().split()) and "(was €42,000)" in ruin.inner_text().replace("\u00a0", " "), "%s: an unknown score is a question mark, a price drop shows the old price" % scheme)
@@ -1224,7 +1224,7 @@ def homes_checks(page, scheme):
     check(page.locator("#homes .item").count() == 8, "%s: Show more shows every home" % scheme)
     page.locator('#homes .item:has-text("Granary") .open').click(); page.wait_for_selector("#sheet.show", timeout=3000); page.wait_for_timeout(450)
     sh = page.inner_text("#sheetBody")
-    check(all("Reason for " + c in sh for c in ("price", "repairs", "land", "wing", "surf", "nature", "weather", "flight", "rental")) and "Roughly €92,000" in sh and "built 1988" in sh and "Usable, needs updating" in sh, "%s: the sheet gives a reason for every score and the all-in estimate" % scheme)
+    check(all("Reason for " + c in sh for c in ("price", "repairs", "land", "wing", "surf", "nature", "weather", "flight", "rental")) and "Roughly €92,000" in sh and "built 1988" in sh and "from the hamlet" in sh and "Usable, needs updating" in sh, "%s: the sheet gives a reason for every score and the all-in estimate" % scheme)
     shot(page, "homes-sheet-%s.png" % scheme, False)
     page.locator("#sheetBody .hs-list").evaluate("(e) => e.scrollIntoView({ block: 'start' })"); page.wait_for_timeout(150); shot(page, "homes-sheet2-%s.png" % scheme, False)
     page.keyboard.press("Escape"); page.wait_for_timeout(400)
