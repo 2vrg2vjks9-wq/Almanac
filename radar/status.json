@@ -19,6 +19,10 @@
    1,
    0.0845
   ],
+  "homes": [
+   1,
+   0.0541
+  ],
   "wing": [
    3,
    0.0515
@@ -203,6 +207,13 @@
     "ok": true
    }
   ],
+  "homes": [
+   {
+    "added": 6,
+    "at": "2027-01-02",
+    "ok": true
+   }
+  ],
   "inbox": [
    {
     "added": 0,
@@ -309,7 +320,7 @@
    }
   ]
  },
- "spent": 0.312,
+ "spent": 0.366,
  "tasks": {
   "bucket": {
    "added": 0,
@@ -342,8 +353,10 @@
    "result": "ok"
   },
   "homes": {
-   "at": "2026-12-28T21:38:57Z",
-   "result": "skipped: budget"
+   "added": 6,
+   "at": "2027-01-02T17:02:31Z",
+   "cost": 0.054,
+   "result": "ok"
   },
   "inbox": {
    "added": 0,
@@ -376,5 +389,5 @@
    "result": "ok"
   }
  },
- "updated": "2027-01-02T13:52:18Z"
+ "updated": "2027-01-02T17:02:31Z"
 }
